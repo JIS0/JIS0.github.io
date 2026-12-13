@@ -1,0 +1,8 @@
+[{
+  "relation": ["delegate_permission/common.handle_all_urls"],
+  "target": {
+    "namespace": "android_app",
+    "package_name": "com.fieldmon",
+    "sha256_cert_fingerprints": ["C1:2E:71:54:AF:6C:AF:10:78:08:C9:C9:67:6E:25:1A:3E:9C:58:5B:CB:E6:0C:29:1E:DF:E9:BE:64:F8:C6:5E"]
+  }
+}]

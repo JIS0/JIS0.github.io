@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Open in FieldMon</title>
+<style>
+  body { margin: 0; padding: 24px; background: #111; color: #eee; font: 17px/1.45 system-ui, sans-serif; }
+  h1 { font-size: 24px; margin: 8px 0 16px; }
+  pre { background: #1c1c1e; border-radius: 12px; padding: 14px 16px; white-space: pre-wrap; word-break: break-word; font-size: 15px; }
+  a.btn, button { display: block; width: 100%; box-sizing: border-box; margin: 12px 0; padding: 16px; border: 0; border-radius: 14px;
+                  font: 600 18px system-ui, sans-serif; text-align: center; text-decoration: none; cursor: pointer; }
+  a.btn { background: #ffc107; color: #000; }
+  button { background: #2c2c2e; color: #eee; }
+  p.small { color: #999; font-size: 14px; }
+</style>
+</head>
+<body>
+<h1>Open in FieldMon</h1>
+<pre id="cmds">(no commands in this link)</pre>
+<a class="btn" id="open" href="#">Open in FieldMon</a>
+<button id="copy">Copy commands</button>
+<p class="small" id="note">If FieldMon doesn't open, tap Copy commands, then in FieldMon open CLAUDE CMDS and tap Paste commands.</p>
+<script>
+  // The link's query (?c=…) is passed on to FieldMon unchanged, as fieldmon://run?c=…
+  var query = location.search;
+  var raw = new URLSearchParams(query).get("c") || "";
+  var lines = raw.split(/[;\n]/).map(function (s) { return s.trim(); }).filter(Boolean);
+  var text = "fieldmon 1\n" + lines.join("\n");
+  if (lines.length) document.getElementById("cmds").textContent = lines.join("\n");
+  var intent = "intent://run" + query + "#Intent;scheme=fieldmon;package=com.fieldmon;end";
+  var open = document.getElementById("open");
+  open.href = /Android/i.test(navigator.userAgent) ? intent : "fieldmon://run" + query;
+  document.getElementById("copy").onclick = function () {
+    var done = function () { document.getElementById("copy").textContent = "Copied"; };
+    if (navigator.clipboard) navigator.clipboard.writeText(text).then(done, function () { prompt("Copy these commands:", text); });
+    else prompt("Copy these commands:", text);
+  };
+  if (lines.length) location.href = open.href;
+</script>
+</body>
+</html>
