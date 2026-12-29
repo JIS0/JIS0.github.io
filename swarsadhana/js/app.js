@@ -3,7 +3,7 @@
   const CAT = { sthir: 'pitch', sur: 'ear', alankar: 'alankar', alaap: 'alaap', taan: 'taan', taal: 'taal', melody: 'transcribe', raagaquiz: 'raaga', compare: 'raaga', raaga: 'raaga', song: 'song', free: 'pitch', exam: 'theory' }, TAB = { home: 'home', sa: 'home', learn: 'learn', raaga: 'learn', compare: 'learn', raagaquiz: 'learn', analyze: 'analyze', song: 'analyze', free: 'analyze', melody: 'analyze', profile: 'profile' };
   const view = $('#view'); let off = null, touched = Date.now();
   self.paintDrone = () => { const on = Sound.tanpuraOn, b = $('#drone'); b.setAttribute('aria-pressed', on); b.innerHTML = ic(on ? 'stop' : 'play') + '<span>Tanpura</span>'; const h = $('#h-t'); if (h) h.innerHTML = ic(on ? 'stop' : 'play') + `<span>${on ? 'Stop tanpura' : 'Play tanpura'}</span>`; if (on) strings(); };
-  self.toggleDrone = () => { Sound.tanpura(); paintDrone(); };
+  self.toggleDrone = () => { App.paused = false; Sound.tanpura(); paintDrone(); };
   App.go = () => {
     const h = location.hash.slice(1) || 'home', i = h.indexOf('-'), k = i < 0 ? h : h.slice(0, i), arg = i < 0 ? '' : h.slice(i + 1), f = V[k] || V.home; if (off) { try { off(); } catch (e) { console.error(e); } } off = null; Sound.silence(); view.className = 'v-' + k; const neu = document.createElement('div'); neu.className = 'page'; view.replaceChildren(neu); App.cat = CAT[k] || null; off = f(neu, arg) || null; const tab = TAB[k] || (V[k] ? 'practice' : 'home'); $$('#nav a').forEach(a => a.getAttribute('href') === '#' + tab ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')); scrollTo(0, 0);
   };

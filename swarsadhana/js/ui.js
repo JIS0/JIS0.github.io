@@ -25,7 +25,8 @@ const raagaOpts = () => RAAGAS.map(r => [r.id, r.name]);
 const curRaaga = () => raagaOf(S().set.raaga) || RAAGAS[0];
 const setRaaga = id => { S().set.raaga = id; Sound.cfg.first = tanpuraFirst(); if (Sound.tanpuraOn) Sound.tanpura(true); Store.save(); };
 const tanpuraFirst = () => curRaaga().tanpura || 'P';
-const ensureDrone = () => { if (!Sound.tanpuraOn) { Sound.tanpura(true); paintDrone(); } };
+/* the tanpura starts only from its own buttons; a question that would give Sa away pauses it, and this brings it back */
+const resumeDrone = () => { if (App.paused) { App.paused = false; Sound.tanpura(true); paintDrone(); } };
 const grade = v => v >= 85 ? 'good' : v >= 60 ? 'fair' : 'poor';
 /* iPhone Safari, not yet opened from the Home Screen */
 const inSafari = () => 'standalone' in navigator && !navigator.standalone && !self.IosApp && !self.claude && (/iPhone|iPad|iPod/.test(navigator.userAgent) || navigator.maxTouchPoints > 1);
@@ -88,12 +89,12 @@ function coach(el, item) {
   const paintSteps = () => { if (item.exam) return; $$('#c-steps button', el).forEach((b, i) => { b.setAttribute('aria-pressed', i === step); }); $('#c-hint', el).textContent = STEPS[step][1]; };
   const stop = () => { busy = false; item.listening = false; cancelAnimationFrame(raf); clearTimeout(coach.t); h && h.stop(); Sound.stopMelody(); Sound.stopTaal(); Sound.stopClip(); Sound.micStop(); if (dead || !$('#c-sing', el)) return; $('#c-sing span', el).textContent = 'Sing'; const l = $('#c-listen span', el); if (l) l.textContent = 'Listen'; $('#c-live', el).textContent = ''; el.classList.remove('rec'); };
   function listen() {
-    if (busy) { const was = busy; stop(); paint(); if (was === 'listen') return; } ensureDrone(); busy = 'listen'; item.listening = true; $('#c-listen span', el).textContent = 'Stop'; $('#c-res', el).innerHTML = ''; relane(); lane.hide = false; paint();
+    if (busy) { const was = busy; stop(); paint(); if (was === 'listen') return; } busy = 'listen'; item.listening = true; $('#c-listen span', el).textContent = 'Stop'; $('#c-res', el).innerHTML = ''; relane(); lane.hide = false; paint();
     const go = () => { h = Sound.play(item.notes, { unit: unit(), inst: set.inst, onNote: i => paint(i), onEnd: () => { if (looping && busy === 'listen') go(); else { stop(); paint(); } } }); }; go();
     const tick = () => { if (busy !== 'listen') return; lane.draw(Sound.now() - h.t0); raf = requestAnimationFrame(tick); }; tick();
   }
   async function sing() {
-    if (busy) { stop(); paint(); return; } ensureDrone(); $('#c-res', el).innerHTML = ''; busy = 'sing'; relane(); paint();
+    if (busy) { stop(); paint(); return; } $('#c-res', el).innerHTML = ''; busy = 'sing'; relane(); paint();
     const live = $('#c-live', el); let t0 = 1e9;
     try { await Sound.micStart((f, p) => { if (!busy) return; const c = p ? DSP.cents(p.f, set_sa()) : null; lane.trace.push({ t: f.t - t0, c: c === null ? null : c + (lane.sh || 0) }); if (lane.trace.length > 6000) lane.trace.shift(); if (c !== null) { if (!lane.sh && lane.trace.length > 20) { const m = DSP.median(lane.trace.slice(-40).filter(q => q.c !== null).map(q => q.c)); if (m < lane.lo * 100 - 350) lane.sh = 1200; else if (m > lane.hi * 100 + 350) lane.sh = -1200; } const k = nearest(c); live.innerHTML = sw(k.n) + `<b class="${Math.abs(k.off) <= 15 ? 'good' : Math.abs(k.off) <= 35 ? 'fair' : 'poor'}">${k.off > 0 ? '+' : ''}${k.off} cents</b>`; } }); }
     catch (e) { stop(); micFail(e); return; }
@@ -146,7 +147,7 @@ function freeSing(el, o) {
   const set = o.only || r.set, mk = () => { lane && lane.kill(); lane = new Lane($('#f-lane', el), { set, lo: -8, hi: 19 }); lane.span = 8; lane.draw(0); }; mk();
   const halt = () => { on = false; cancelAnimationFrame(raf); clearTimeout(freeSing.t); Sound.stopTaal(); Sound.micStop(); if (!dead) { $('#f-rec span', el).textContent = 'Start singing'; $('#f-live', el).textContent = ''; el.classList.remove('rec'); } };
   async function start() {
-    ensureDrone(); mk(); $('#f-res', el).innerHTML = ''; const live = $('#f-live', el); t0 = 1e9;
+    mk(); $('#f-res', el).innerHTML = ''; const live = $('#f-live', el); t0 = 1e9;
     try { await Sound.micStart((f, p) => { if (!on) return; const c = p ? DSP.cents(p.f, Sound.cfg.sa) : null; lane.trace.push({ t: f.t - t0, c }); if (c !== null) { const k = nearest(c); live.innerHTML = sw(k.n) + `<b class="${Math.abs(k.off) <= 15 ? 'good' : Math.abs(k.off) <= 35 ? 'fair' : 'poor'}">${k.off > 0 ? '+' : ''}${k.off} cents</b>${o.taal ? `<span id="f-m"></span>` : ''}`; } }); } catch (e) { micFail(e); return; }
     on = true; t0 = Sound.time; el.classList.add('rec'); $('#f-rec span', el).textContent = 'Finish'; if (o.taal) T = Sound.startTaal(taalOf(o.taal), { bpm: o.bpm, mode: 'theka', onMatra: i => { const m = $('#f-m', el); if (m) m.textContent = i ? ' matra ' + (i + 1) : ' sam'; } });
     Sound.micRecord(); const tick = () => { if (!on) return; lane.draw(Sound.now() - t0); raf = requestAnimationFrame(tick); }; tick(); freeSing.t = setTimeout(done, (o.kind === 'taan' ? 40 : 90) * 1000);
