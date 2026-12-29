@@ -21,7 +21,8 @@ const select = (id, label, opts, val) => `<label class="field" for="${id}"><span
 const slider = (id, label, min, max, step, val, unit = '') => `<label class="field" for="${id}"><span>${label} <b id="${id}-v">${val}${unit}</b></span><input type="range" id="${id}" min="${min}" max="${max}" step="${step}" value="${val}"></label>`;
 function onSlider(id, fn, unit = '') { const e = $('#' + id); e.addEventListener('input', () => { $(`#${id}-v`).textContent = e.value + unit; fn(+e.value); }); }
 let toastT; function toast(m) { const t = $('#toast'); t.textContent = m; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => t.hidden = true, 3800); }
-const raagaOpts = () => RAAGAS.map(r => [r.id, r.name]);
+/* pickers list the first 12, then any others that have been practised, plus the open one */
+const raagaOpts = (...also) => [...RAAGAS, ...MORE.filter(r => S().raaga[r.id] || r.id === S().set.raaga || also.includes(r))].map(r => [r.id, r.name]);
 const curRaaga = () => raagaOf(S().set.raaga) || RAAGAS[0];
 const setRaaga = id => { S().set.raaga = id; Sound.cfg.first = tanpuraFirst(); if (Sound.tanpuraOn) Sound.tanpura(true); Store.save(); };
 const tanpuraFirst = () => curRaaga().tanpura || 'P';

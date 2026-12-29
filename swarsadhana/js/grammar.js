@@ -7,7 +7,7 @@ const Grammar = (() => {
   function model(r) {
     if (cache[r.id]) return cache[r.id];
     const mv = new Map(), add = (seq, w) => { for (let i = 1; i < seq.length; i++) { const k = D.pc(seq[i - 1]) + ':' + (seq[i] - seq[i - 1]); mv.set(k, (mv.get(k) || 0) + w); } };
-    add(r.up, 2); add(r.down, 2); r.ph.forEach(p => add(p, 1));
+    add(r.up, 2); add(r.down, 2); r.ph.forEach(p => add(p, 1)); if (r.th) { add(r.runDown, 1); if (r.runUp) add(r.runUp, 1); }
     const weight = new Array(12).fill(0);
     [r.up, r.down, ...r.ph].forEach(s => s.forEach(n => weight[D.pc(n)]++));
     const sum = weight.reduce((a, b) => a + b); weight.forEach((w, i) => weight[i] = w / sum);
@@ -42,7 +42,7 @@ const Grammar = (() => {
     const purity = 1 - ns.filter(n => !r.set.includes(D.pc(n))).length / ns.length;
     const move = tot ? ok / tot : 1;
     const covered = Math.min(1, strong.reduce((s, h) => s + h.length, 0) / Math.max(4, ns.length * .6));
-    const last = D.SW[D.pc(ns[ns.length - 1])], rest = r.nyasSet.includes(last) ? 1 : .4;
+    const last = D.SW[D.pc(ns[ns.length - 1])], rest = last === 'S' || r.nyasSet.includes(last) ? 1 : .4; /* Sa is home in every raaga */
     let score = 100 * (.35 * purity + .3 * move + .25 * covered + .1 * rest);
     if (purity < 1) score = Math.min(score, 70); if (purity < .8) score = Math.min(score, 45);
     if (outside.length) tips.push(`${outside.map(p => D.SW_FULL[D.SW[p]]).join(' and ')} ${outside.length > 1 ? 'are' : 'is'} not used in ${r.name}.`);
@@ -60,14 +60,20 @@ const Grammar = (() => {
     return { score: Math.round(Math.max(0, score)), tips, bad, hits: strong, parts: { purity, move, covered, rest } };
   }
   /* ladder of raaga swaras across three octaves for each direction */
-  const ladder = (r, dir) => { const base = [...new Set((dir > 0 ? r.up : r.runDown).map(D.pc))]; const o = []; for (let k = -12; k <= 12; k += 12) base.forEach(p => o.push(p + k)); return o.sort((a, b) => a - b); };
+  const ladder = (r, dir) => { const base = [...new Set((dir > 0 ? r.runUp || r.up : r.runDown).map(D.pc))]; const o = []; for (let k = -12; k <= 12; k += 12) base.forEach(p => o.push(p + k)); return o.sort((a, b) => a - b); };
   const LO = -5, HI = 16;
+  /* raagas from lessons.js move in the order of their own aroh and avroh, so a winding raaga stays winding */
+  const succ = (r, dir, cur) => {
+    if (!r.th) return undefined; const L = dir > 0 ? r.runUp || r.up : r.runDown, at = [];
+    for (let i = 0; i < L.length - 1; i++) if (D.pc(L[i]) === D.pc(cur) && L[i + 1] !== L[i]) at.push(L[i + 1] - L[i]);
+    return at.length ? cur + rnd(at) : undefined;
+  };
   function walk(r, start, len, shape) {
     const ns = [start]; let dir = shape === 'avroh' ? -1 : 1, run = 0;
     const seed = r.ph.filter(p => p.length >= 3);
     while (ns.length < len) {
       const cur = ns[ns.length - 1];
-      const lad = ladder(r, dir), next = dir > 0 ? lad.find(n => n > cur) : [...lad].reverse().find(n => n < cur);
+      const lad = ladder(r, dir); let next = succ(r, dir, cur); if (next === undefined || next > HI || next < LO) next = dir > 0 ? lad.find(n => n > cur) : [...lad].reverse().find(n => n < cur);
       if (next === undefined || next > HI || next < LO) { dir = -dir; run = 0; if (++walk.guard > 400) return null; continue; }
       if (shape !== 'sapat' && Math.random() < .35) {
         const fits = seed.map(p => p.map(n => n + 12 * D.octOf(cur) - 12 * D.octOf(p[0]))).filter(p => p[0] === cur && p.every(n => n >= LO && n <= HI) && ns.length + p.length - 1 <= len);
@@ -87,7 +93,7 @@ const Grammar = (() => {
     for (let t = 0; t < 1500 && !(t > 150 && best && (loose || !best.check.bad.length)); t++) {
       walk.guard = 0; let ns;
       /* the last few swaras are a straight run home, so the taan always lands on its target */
-      const home = end >= 12 ? ladder(r, 1).filter(n => n <= end) : ladder(r, -1).filter(n => n >= end).reverse(), k0 = Math.min(2 + t % 5, count >> 1), tail = home.slice(-k0), full = count; count -= tail.length;
+      const home = r.th && end === 0 ? r.runDown.filter(n => n >= 0) : r.th && end === 12 ? (r.runUp || r.up).filter(n => n <= 12) : end >= 12 ? ladder(r, 1).filter(n => n <= end) : ladder(r, -1).filter(n => n >= end).reverse(), k0 = Math.min(2 + t % 5, count >> 1), tail = home.slice(-k0), full = count; count -= tail.length;
       try {
       if (type === 'palta' || type === 'merukhand') {
         /* climb cell by cell, turn, and come down with the cell mirrored, until the count is full */
@@ -106,7 +112,7 @@ const Grammar = (() => {
       ns.push(...tail); if (ns[ns.length - 1] !== end) continue;
       } finally { count = full; }
       const c = check(r, ns), miss = 0, rep = new Set(ns).size;
-      const v = c.score - miss * 9 + Math.min(rep, 8) - (type === 'palta' || type === 'merukhand' ? 0 : c.bad.length * 12);
+      const v = c.score - miss * 9 + Math.min(rep, 8) - (type === 'palta' || type === 'merukhand' ? 0 : c.bad.length * 12) - (r.th ? 12 * ns.filter((n, i) => i && Math.abs(n - ns[i - 1]) > 7).length : 0); /* no wide jumps */
       if (!best || v > best.v) best = { v, ns, check: c };
     }
     return best;

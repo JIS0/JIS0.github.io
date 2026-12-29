@@ -87,7 +87,7 @@ const THAATS = (() => {
       ['puriyadhanashree', 'Puriya Dhanashree', 'पूरिया धनाश्री', ",N r G M P d N S'", "S' N d P M G M r G r S", 'P', 'S', '4', 'Only tivra Ma is used, and phrases come to rest on Pa.'],
       ['shree', 'Shree', 'श्री', "S r M P N S'", "S' r' N d P M G r S", 'r', 'P', '4', 'The slide between komal re and Pa is its heart. Ga and dha are skipped while climbing. Counted among the hardest raagas.'],
       ['basant', 'Basant', 'बसंत', "S G M d N S'", "S' N d P M G M G r S", 'S', 'P', 'Late night, or any time in spring', 'A spring raaga that shines around taar Sa. Re and Pa are skipped while climbing.'],
-      ['paraj', 'Paraj', 'परज', ",N S G M P d N S'", "S' N d P M P d P m G r S", 'S', 'P', '7', 'Close to Basant but livelier, and shuddha ma appears on the way down.'],
+      ['paraj', 'Paraj', 'परज', ",N S G M d N S'", "S' N d P M P d P G m G r S", 'S', 'P', '7', 'Close to Basant but livelier. Shuddha ma is heard only between two Gas: Ga ma Ga.'],
       ['gauri', 'Gauri', 'गौरी', "S r M P d N S'", "S' N d P d m P M d M G r G r S", 'P', 'S', '45', 'Turns around komal re again and again, with a glimpse of shuddha ma after dha.', { alt: 'There is another Gauri in Bhairav thaat, with no tivra Ma.' }],
       ['lalit', 'Lalit', 'ललित', ",N r G m M d N S'", "S' N d M m G M G r S", 'm', 'S', '8', 'Both Mas are sung side by side and Pa is missing. Hardly any other raaga does this.', { alt: 'Some place it in Marwa and sing its Dha higher.' }]]],
     ['todi', 'Todi', 'तोड़ी', 'S r g M P d N', 'Miyan ki Todi', '', 'Shubhapantuvarali', 'Three komal swaras (re, ga, dha) with tivra Ma and shuddha Ni: the furthest from Bilawal.', [

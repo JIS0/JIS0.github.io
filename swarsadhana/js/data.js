@@ -144,11 +144,13 @@ const ALANKARS = `0|0 0|0 0 0|0 1|0 1 2|0 1 2 3|0 1 2 3 4|0 1 0|0 2|0 1 0 1 2
 0 2 1 3 2 4|3 2 1 0|0 1 2 3 0 2|0 3 1 2|2 0 1|0 1 0 1 0 1 2 3|0 2 1 0 1 2|0 1 2 3 1 2|4 3 2 1 0|0 1 2 3 4 2 3 1`
  .split(/[|\n]/).map((s, i) => ({ id: 'a' + (i + 1), no: i + 1, cell: s.trim().split(' ').map(Number), level: i < 10 ? 1 : i < 20 ? 2 : i < 30 ? 3 : i < 40 ? 4 : 5 }));
 
-RAAGAS.forEach(r => {
-  r.up = N(r.aroh); r.down = N(r.avroh); r.runDown = r.run ? N(r.run) : r.down; r.ph = r.phrases.map(N); r.nyasSet = r.nyas.split(' ');
+const prepRaaga = r => {
+  r.up = N(r.aroh); r.down = N(r.avroh); r.runDown = r.run ? N(r.run) : r.down; if (r.runUp) r.runUp = N(r.runUp); r.ph = r.phrases.map(N); r.nyasSet = r.nyas.split(' ');
   r.set = [...new Set([...r.up, ...r.down, ...r.ph.flat()].map(pc))].sort((a, b) => a - b);
-});
-const raagaOf = id => RAAGAS.find(r => r.id === id), taalOf = id => TAALS.find(t => t.id === id);
+};
+RAAGAS.forEach(prepRaaga);
+/* MORE is filled by lessons.js: raagas with full lessons that stay out of the mixed quizzes and the song analyser */
+const MORE = [], raagaOf = id => RAAGAS.find(r => r.id === id) || MORE.find(r => r.id === id), taalOf = id => TAALS.find(t => t.id === id);
 const pairText = (a, b) => PAIRS[[a, b].sort().join('+')];
 
-if (typeof module !== 'undefined') module.exports = { SW, SW_NAME, SW_FULL, JI, pc, octOf, tok, parseSeq, N, seqStr, RAAGAS, TAALS, ALANKARS, PAIRS, raagaOf, taalOf, pairText };
+if (typeof module !== 'undefined') module.exports = { SW, SW_NAME, SW_FULL, JI, pc, octOf, tok, parseSeq, N, seqStr, RAAGAS, MORE, prepRaaga, TAALS, ALANKARS, PAIRS, raagaOf, taalOf, pairText };
