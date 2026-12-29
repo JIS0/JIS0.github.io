@@ -78,3 +78,11 @@ div.bar{display:grid;grid-template-columns:minmax(0,9.5em) minmax(0,1fr) 3.2em;g
 @media(min-width:900px){.lane{height:290px}}
 @media(max-width:420px){.rcard{grid-template-columns:86px minmax(0,1fr) auto}.rcard>b{font-size:19px}.bar0{gap:6px}#drone,#sa-chip{padding:0 11px}.btn{padding:4px 14px}.hero h1{font-size:32px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;scroll-behavior:auto!important}}
+
+/* thaats */
+.tstrip{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:3px;margin:10px 0;max-width:560px}.tstrip span{min-height:34px;border-radius:6px;display:grid;place-items:center;font-size:16px}.tstrip>span{border:1px dashed var(--line)}.tstrip>.in{border:0;background:var(--tint)}.tstrip>.uniq{background:var(--haldi);color:#2b0714}.tstrip .sw{min-height:0;border-radius:0;display:inline-block}
+.rgs details{border-bottom:1px solid var(--line)}.rgs summary{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:56px;padding:8px 0;cursor:pointer;list-style:none}.rgs summary::-webkit-details-marker{display:none}.rgs summary b{font-size:18px}.rgs summary [lang=hi]{color:var(--pom);white-space:nowrap}.rgs summary small{color:var(--sub);font-size:15px;text-align:right;flex:0 1 42%}.rgs details[open] summary b{color:var(--pom)}.rgs .facts.slim div{grid-template-columns:104px minmax(0,1fr)}.rgs a.btn{text-decoration:none}
+.hits{display:grid;margin:4px 0 16px}.hits a{display:flex;justify-content:space-between;gap:12px;min-height:48px;align-items:center;border-bottom:1px solid var(--line);color:inherit;text-decoration:none}.hits span{color:var(--sub)}
+.chain{list-style:none;margin:0 0 14px;padding:0;display:flex;flex-wrap:wrap;gap:8px}.chain li{background:var(--tint);border-radius:14px;padding:8px 14px;display:grid}.chain a{font-weight:600;min-height:28px}.chain span{color:var(--sub);font-size:15px}.rules{padding-left:20px;max-width:68ch}.rules li{margin:0 0 8px}.row a.btn{text-decoration:none}
+#th-r{margin:12px 0}.nw{white-space:nowrap}#sa-chip{white-space:nowrap}
+@media(max-width:350px){.bar0{gap:4px}.bar0>:first-child{font-size:17px}#drone,#sa-chip{padding:0 8px;font-size:15px}}

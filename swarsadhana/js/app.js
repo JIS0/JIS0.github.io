@@ -1,6 +1,6 @@
 /* Shell: routing, tanpura control, practice timer */
 {
-  const CAT = { sthir: 'pitch', sur: 'ear', alankar: 'alankar', alaap: 'alaap', taan: 'taan', taal: 'taal', melody: 'transcribe', raagaquiz: 'raaga', compare: 'raaga', raaga: 'raaga', song: 'song', free: 'pitch', exam: 'theory' }, TAB = { home: 'home', sa: 'home', learn: 'learn', raaga: 'learn', compare: 'learn', raagaquiz: 'learn', analyze: 'analyze', song: 'analyze', free: 'analyze', melody: 'analyze', profile: 'profile' };
+  const CAT = { sthir: 'pitch', sur: 'ear', alankar: 'alankar', alaap: 'alaap', taan: 'taan', taal: 'taal', melody: 'transcribe', raagaquiz: 'raaga', thaat: 'raaga', thaatquiz: 'raaga', compare: 'raaga', raaga: 'raaga', song: 'song', free: 'pitch', exam: 'theory' }, TAB = { home: 'home', sa: 'home', learn: 'learn', raaga: 'learn', compare: 'learn', thaat: 'learn', thaatquiz: 'learn', raagaquiz: 'learn', analyze: 'analyze', song: 'analyze', free: 'analyze', melody: 'analyze', profile: 'profile' };
   const view = $('#view'); let off = null, touched = Date.now();
   self.paintDrone = () => { const on = Sound.tanpuraOn, b = $('#drone'); b.setAttribute('aria-pressed', on); b.innerHTML = ic(on ? 'stop' : 'play') + '<span>Tanpura</span>'; const h = $('#h-t'); if (h) h.innerHTML = ic(on ? 'stop' : 'play') + `<span>${on ? 'Stop tanpura' : 'Play tanpura'}</span>`; if (on) strings(); };
   self.toggleDrone = () => { App.paused = false; Sound.tanpura(); paintDrone(); };
