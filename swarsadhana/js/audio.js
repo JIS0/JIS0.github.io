@@ -9,27 +9,50 @@ const Sound = (() => {
   function ctx() {
     if (!ac) {
       session('playback'); ac = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'interactive' });
-      /* a phone call or the lock screen suspends sound; pick it up again on return */
-      document.addEventListener('visibilitychange', () => { if (!document.hidden && ac.state !== 'running') ac.resume().catch(() => { }); });
       master = ac.createDynamicsCompressor(); master.threshold.value = -10; master.ratio.value = 4; master.connect(ac.destination);
       for (const k of ['tanpura', 'guide', 'tabla']) { bus[k] = ac.createGain(); bus[k].gain.value = cfg.vol[k]; bus[k].connect(master); }
       const re = new Float32Array(24), im = new Float32Array(24);
       [0, 1, .72, .6, .42, .36, .24, .2, .15, .13, .1, .085, .07, .055, .045, .04, .03, .026, .02, .016, .012, .01, .008, .006].forEach((v, i) => im[i] = v); wave = ac.createPeriodicWave(re, im);
       load();
     }
-    if (ac.state !== 'running') ac.resume();
+    if (ac.state !== 'running') wake();
     return ac;
   }
+  /* Coming back to the app. After a call, the lock screen or another app, an iPhone can leave the sound engine stuck, or "running" but silent
+     (WebKit bugs 291892, 263627, 276016), and nothing revives it. So the first tap after being away gets a new engine; it has to be a tap,
+     because the iPhone only lets sound start from one. Elsewhere this happens only when the clock has really stopped. */
+  const iphone = 'standalone' in navigator; let stale = false, probe = 0;
+  const wake = () => { try { ac.resume()?.catch?.(() => { }); } catch (e) { } };
+  /* calls back with false when the clock is not moving */
+  const moving = (ms, f) => { const a = ac, t = a.currentTime; clearTimeout(probe); probe = setTimeout(() => ac === a && f(a.currentTime > t), ms); };
+  function rebuild() {
+    stale = false; const old = ac, drone = tpOn, beat = taal.on, c = clip, tunes = [...live];
+    ac = null; clip = null; tp = null; taal.nodes = []; ctx();
+    if (beat) { beat.q = []; beat.next = ac.currentTime + .12; }
+    if (drone) tanpura(true);
+    tunes.forEach(h => h.end()); if (c) { const f = c.onended; c.onended = null; f && f(); }
+    try { old.close()?.catch?.(() => { }); } catch (e) { }
+  }
+  document.addEventListener('visibilitychange', () => {
+    if (!ac) return; if (document.hidden) { if (iphone) stale = true; return; }
+    if (ac.state !== 'running') wake();
+    /* a tune frozen half way would leave its Stop button showing */
+    moving(500, ok => { if (!ok) { stale = true; [...live].forEach(h => h.end()); } });
+  });
+  for (const e of ['pointerup', 'touchend', 'click', 'keydown']) addEventListener(e, () => {
+    if (!ac || mic.on) return; if (stale) rebuild(); else if (ac.state !== 'running') wake(); else return;
+    moving(900, ok => { if (!ok) stale = true; });
+  }, { capture: true, passive: true });
   let ready = null;
   function load() {
     if (!ac) return ctx() && ready;
     return ready ||= Promise.all(['na', 'na_o', 'na_s', 'tun1', 'te1', 'te2', 'te_ne', 'ke1', 'ke3', 'ghe1', 'ghe3', 'ghe7', 'ghe8', 're'].map(s => 't_' + s).concat(['C3', 'Gb3', 'C4', 'Gb4', 'C5', 'Gb5'].map(s => 's_' + s))
-      .map(async f => { try { const a = self.SAMPLES ? Uint8Array.from(atob(SAMPLES[f]), c => c.charCodeAt(0)).buffer : await (await fetch('samples/' + f + '.mp3')).arrayBuffer(); buf[f] = await new Promise((ok, no) => ac.decodeAudioData(a, ok, no)); } catch (e) { console.warn('sample', f, e); } }));
+      .map(async f => { try { const a = self.SAMPLES ? Uint8Array.from(atob(SAMPLES[f]), c => c.charCodeAt(0)).buffer : await (await fetch('samples/' + f + '.mp3')).arrayBuffer(); buf[f] = await new Promise((ok, no) => ac.decodeAudioData(a, ok, no)); } catch (e) { ready = null; console.warn('sample', f, e); } }));
   }
   const setVol = (k, v) => { cfg.vol[k] = v; if (bus[k]) bus[k].gain.setTargetAtTime(v, ac.currentTime, .04); };
 
   /* ---- Tanpura: additive strings whose bright band sweeps down the harmonics after each pluck (jivari), rendered once into a seamless loop ---- */
-  let tp = null, tpOn = false, tpKey = '';
+  let tp = null, tpOn = false, tpKey = '', cut = null;
   function string(f, sr, sec, bright) {
     const n = Math.round(sr * sec), out = new Float32Array(n), H = Math.min(44, Math.floor(6800 / f)), blk = 256;
     for (let h = 1; h <= H; h++) {
@@ -49,7 +72,7 @@ const Sound = (() => {
   function tanpura(on = !tpOn) {
     ctx(); tpOn = on; const key = [cfg.sa.toFixed(2), cfg.first].join();
     if (tp && (!on || key !== tpKey)) { const o = tp; o.g.gain.setTargetAtTime(0, ac.currentTime, .15); o.s.stop(ac.currentTime + 1); tp = null; }
-    if (on && !tp) { const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = loop(); s.loop = true; g.gain.value = 0; g.gain.setTargetAtTime(1, ac.currentTime, .25); s.connect(g).connect(bus.tanpura); s.start(); tp = { s, g, t0: ac.currentTime }; tpKey = key; }
+    if (on && !tp) { const s = ac.createBufferSource(), g = ac.createGain(); if (cut?.key !== key) cut = { key, b: loop() }; s.buffer = cut.b; s.loop = true; g.gain.value = 0; g.gain.setTargetAtTime(1, ac.currentTime, .25); s.connect(g).connect(bus.tanpura); s.start(); tp = { s, g, t0: ac.currentTime }; tpKey = key; }
     return tpOn;
   }
   const PLUCKS = [0, 1.25, 2.3, 3.35], CYCLE = 5.2;
@@ -87,7 +110,7 @@ const Sound = (() => {
     const t0 = Math.max(when || 0, ac.currentTime + .06), g = ac.createGain(), nodes = []; g.gain.value = gain; g.connect(bus.guide);
     const start = () => { if (h.dead) return; (inst === 'voice' ? voice : inst === 'sitar' ? sitar : reed)(ns, t0, unit, g, nodes); };
     const dur = ns.reduce((s, q) => s + q.d, 0) * unit; let i = -1; const at = []; ns.reduce((t, q) => (at.push(t), t + q.d * unit), t0);
-    const h = { t0, dur, dead: false, stop() { if (h.dead) return; h.dead = true; clearInterval(h.iv); live.delete(h); g.gain.cancelScheduledValues(0); g.gain.setTargetAtTime(0, ac.currentTime, .015); nodes.forEach(n => { try { n.stop(ac.currentTime + .1); } catch (e) { } }); } };
+    const h = { t0, dur, dead: false, stop() { if (h.dead) return; h.dead = true; clearInterval(h.iv); live.delete(h); g.gain.cancelScheduledValues(0); g.gain.setTargetAtTime(0, ac.currentTime, .015); nodes.forEach(n => { try { n.stop(ac.currentTime + .1); } catch (e) { } }); }, end() { if (h.dead) return; h.stop(); onEnd && onEnd(); } };
     start(); live.add(h);
     h.iv = setInterval(() => { const t = now(); while (i + 1 < at.length && at[i + 1] <= t) { i++; onNote && onNote(i); } if (t > t0 + dur + .05) { clearInterval(h.iv); live.delete(h); h.dead = true; onEnd && onEnd(); } }, 20);
     return h;
