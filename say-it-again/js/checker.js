@@ -1,4 +1,4 @@
-/* Sends rounds 1 and 3 to the private corrections service. The connection code is "https://address#secret" and stays on this device. */
+/* Sends recordings to the private corrections service. The connection code is "https://address#secret" and stays on this device. */
 const Checker = {
   parts() { const m = /^(https:\/\/[^\s#]+|http:\/\/localhost:\d+)#([\w-]{24,})$/.exec(Store.get('code') || ''); return m && { url: m[1].replace(/\/$/, ''), key: m[2] }; },
   on() { return !!this.parts(); }, forget() { Store.set('code', ''); },
@@ -13,7 +13,11 @@ const Checker = {
     try { await this.ask('/ready'); return ''; } catch (e) { this.forget(); return e.message === 'code' ? 'That code was not accepted.' : 'The corrections service did not answer. Check the internet and try again.'; }
   },
   /* round 1 -> up to two mistakes */
-  async check(blob) { const j = await this.wait('/check', blob); return { fixes: j.fixes.slice(0, 2), words: j.words || 0 }; },
+  async check(blob) { const j = await this.wait('/check', blob); return { fixes: j.fixes.slice(0, 2), phrases: (j.phrases || []).slice(0, 2), words: j.words || 0 }; },
+  /* round 2 -> up to three words that were hard to understand */
+  async say(blob) { return (await this.wait('/say', blob)).say; },
+  /* her saved lists; change = { drop: [list, id] } or { add: [fixes] } */
+  me(change) { return this.ask('/me', change ? { method: 'POST', body: JSON.stringify(change), headers: { 'Content-Type': 'text/plain' } } : {}); },
   /* round 3, with the mistakes she was shown -> fixed, still or unused for each */
   async follow(blob, fixes) { return (await this.wait('/follow', new Blob([JSON.stringify(fixes.map(({ kind, said, better, mark }) => ({ kind, said, better, mark }))) + '\n', blob], { type: blob.type }))).follow; },
   async wait(path, body) {
