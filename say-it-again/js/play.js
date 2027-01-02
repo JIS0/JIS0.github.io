@@ -25,9 +25,9 @@ async function hearBack(s) {
 
 function readyPlay() {
   const x = sceneOf(story), n = story.tellings.length, time = mins(story.lens[n]), line = story.lines[n], stop = '<div class="row">' + (n ? '<button class="link" data-a="redo">Say my first answer again</button>' : '') + '<button class="link" data-a="leave">Stop for now</button></div>';
-  if (!line) return head(esc(x.title), `${esc(x.name)} is thinking…`, '<p>About what you just said. This can take half a minute.</p><div class="dots" aria-hidden="true"><i></i><i></i><i></i></div>') + sheet(`${notes()}<h2>While you wait</h2><p>Take a breath and drink some water. ${esc(x.name)} will not agree yet, so be ready to explain more.</p>${stop}`, '<button class="soft" data-a="nowait">Carry on without waiting</button>');
-  return head(n ? esc(x.title) : 'Role play', n ? 'Answer one more time' : esc(x.title), `<p>${n ? `Talk for up to ${time}. Stay calm and give your reasons.` : esc(x.you)}</p>${bubble(`${x.name}${n ? '' : ', ' + x.role}`, line)}`) + sheet(`${notes()}${covers('You could talk about', story.points[n])}
-    ${n ? '' : `<p>Give one long answer, up to ${time}. Nobody will interrupt you. Then ${esc(low(x.name))} speaks once more, and you answer again.</p>${goal() ? `<div class="card"><h2>Your goal from last time</h2><p>${esc(goal())}</p></div>` : ''}`}${stop}`, `<button class="go" data-a="record">Answer ${esc(low(x.name))}</button><p class="mid quiet">Recording starts when you tap.</p>`);
+  if (!line) return head(esc(x.title), `${esc(x.name)} is thinking…`, `<p>This can take half a minute. ${esc(x.name)} will not agree yet, so be ready to explain more.</p><div class="dots" aria-hidden="true"><i></i><i></i><i></i></div>`) + sheet(`${notes()}${stop}`, '<button class="soft" data-a="nowait">Carry on without waiting</button>');
+  return head(n ? esc(x.title) : 'Role play', n ? 'Answer one more time' : esc(x.title), `<p>${n ? `Talk for up to ${time}. Give your reasons.` : `Give one long answer, up to ${time}.`}</p>${bubble(`${x.name}${n ? '' : ', ' + x.role}`, line)}`) + sheet(`${notes()}${covers('You could talk about', story.points[n])}
+    ${n ? '' : `${goal() ? `<div class="card"><p><strong>Your goal:</strong> ${esc(goal())}</p></div>` : ''}<details id="scene"><summary>Read the scene again</summary><p>${esc(x.you)}</p></details>`}${stop}`, `<button class="go" data-a="record">Answer ${esc(low(x.name))}</button>`);
 }
 function recPlay() {
   const x = sceneOf(story), n = story.tellings.length;
@@ -38,8 +38,8 @@ function recPlay() {
 }
 function storyPlay() {
   const x = sceneOf(story), full = complete(story), n = story.tellings.length;
-  return head(`Role play, ${date(story.created)}`, esc(x.title), full ? bubble(x.name, x.end) : '') + sheet(`${notes()}<div id="review" role="status">${reviewBox(story)}</div><div id="look" role="status">${lookAll()}</div>
-    <h2>The scene</h2><p>${esc(x.you)}</p>${story.tellings.map((_, i) => `${story.lines[i] ? bubble(x.name, story.lines[i]) : ''}${player(story, i, `Your ${i ? 'second' : 'first'} answer`)}`).join('')}${full ? scoreBox(story) : ''}
+  return head(`Role play, ${date(story.created)}`, esc(x.title), full && back === 'today' ? bubble(x.name, x.end) : '') + sheet(`${notes()}<div id="review" role="status">${reviewBox(story)}</div><div id="look" role="status">${lookAll()}</div>
+    <details id="tapes"${full && !note && Store.kept ? '' : ' open'}><summary>The whole scene</summary><div><p>${esc(x.you)}</p>${story.tellings.map((_, i) => `${story.lines[i] ? bubble(x.name, story.lines[i]) : ''}${player(story, i, `Your ${i ? 'second' : 'first'} answer`)}`).join('')}${full && back !== 'today' ? bubble(x.name, x.end) : ''}</div></details>
     <div class="row">${full && back === 'today' ? '<button class="link" data-a="redo">Record the last answer again</button>' : ''}${asking ? '<button class="soft" data-a="drop">Yes, delete it</button><button class="soft" data-a="keep">Keep it</button>' : '<button class="link" data-a="ask">Delete this role play</button>'}</div><div class="row">${full ? '<button class="dark" data-a="leave">Finish</button>' : `<button class="go" data-a="carry">Carry on with ${n ? 'the second' : 'the first'} answer</button>`}</div>`);
 }
 

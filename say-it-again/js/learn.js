@@ -1,4 +1,4 @@
-/* Things to keep in mind. Each topic: key, title, parts ([heading or '', text or list]). The first three also make up "The idea behind the app". */
+/* Things to keep in mind. Each topic: key, title, parts ([heading or '', text or list]). */
 const lips = (x, rx, ry, ix, iy) => `<ellipse cx="${x}" cy="40" rx="${rx}" ry="${ry}" fill="var(--hot)"/><ellipse cx="${x}" cy="40" rx="${ix}" ry="${iy}" fill="var(--mouth)"/>`;
 const MOUTHS = `<div class="mouths">${[['office', 'Open and short', lips(50, 27, 31, 15, 20)], ['onion', 'Relaxed, not round', lips(50, 36, 20, 24, 9)], ['home', 'Open, then small', lips(26, 22, 26, 12, 16) + '<path d="M54 40h10m-4-5 5 5-5 5" fill="none" stroke="currentColor" stroke-width="2.500" stroke-linecap="round" stroke-linejoin="round"/>' + lips(83, 13, 15, 4, 5)]].map(([w, t, m]) => `<figure><svg viewBox="0 0 100 80" aria-hidden="true">${m}</svg><figcaption><strong>${w}</strong>${t}</figcaption></figure>`).join('')}</div>`;
 const LEARN = [
