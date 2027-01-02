@@ -21,7 +21,9 @@ const Checker = {
   /* round 3, with the mistakes she was shown -> fixed, still or unused for each */
   async follow(blob, fixes, id) { return (await this.wait('/follow?id=' + id, new Blob([JSON.stringify(fixes.map(({ kind, said, better, mark }) => ({ kind, said, better, mark }))) + '\n', blob], { type: blob.type }))).follow; },
   /* the whole story, once every round is on the home server -> { well, work, next }, or null if there were too few words */
-  async review(topic, ids) { return (await this.wait('/review', new Blob([JSON.stringify({ topic, ids })], { type: 'text/plain' }))).review; },
+  async review(topic, ids, scene) { return (await this.wait('/review', new Blob([JSON.stringify({ topic, ids, scene })], { type: 'text/plain' }))).review; },
+  /* her first answer in a role play -> what the other person says next, or null */
+  async reply(blob, scene, id) { return (await this.wait('/reply?id=' + id, new Blob([JSON.stringify(scene) + '\n', blob], { type: blob.type }))).reply; },
   /* a round that was not checked, so that the review can use it */
   send(blob, about) { return this.ask('/send', { method: 'POST', body: new Blob([JSON.stringify(about) + '\n', blob], { type: blob.type }), headers: { 'Content-Type': blob.type } }); },
   async wait(path, body) {

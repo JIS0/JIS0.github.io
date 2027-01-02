@@ -1,6 +1,6 @@
 /* Offline copy of the whole app. tools/publish.js fills in the two lines below; a new version replaces the old one on the next opening. */
-const VERSION = 'dfcad36e6924';
-const FILES = ["./","manifest.webmanifest","css/app.css","js/app.js","js/checker.js","js/data.js","js/help.js","js/learn.js","js/recorder.js","js/store.js","fonts/anek-devanagari-latin-wght-normal.woff2","icons/icon-180.png","icons/icon-192.png","icons/icon-512.png"];
+const VERSION = '1eb46411f442';
+const FILES = ["./","manifest.webmanifest","css/app.css","js/app.js","js/checker.js","js/data.js","js/help.js","js/learn.js","js/play.js","js/recorder.js","js/scenes.js","js/store.js","fonts/anek-devanagari-latin-wght-normal.woff2","icons/icon-180.png","icons/icon-192.png","icons/icon-512.png"];
 const NAME = 'say-it-again-' + VERSION;
 self.addEventListener('install', e => e.waitUntil((async () => { const c = await caches.open(NAME); await c.addAll(FILES.map(f => new Request(f, { cache: 'reload' }))); await self.skipWaiting(); })()));
 /* only this app's own caches: other apps share the address */

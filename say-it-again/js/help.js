@@ -1,20 +1,31 @@
 /* Help for every page. HELP[page]() returns [title, [[heading, text or list], …]]. The button is added by show() in app.js. */
-const on = () => Checker.on(), isCheck = () => story?.kind === 'check', roundNow = () => story?.tellings.length || 0;
-const WEEKLY = ['Your weekly check', [
-  ['What is this?', 'You talk for 2 minutes about a topic you have not practised. There are no corrections.'],
-  ['Why do it?', 'It shows how you speak on a normal day, without practice. Play the first one and the latest one under Progress, and hear what has changed.'],
+const on = () => Checker.on(), isCheck = () => story?.kind === 'check', isPlay = () => story?.kind === 'play', roundNow = () => story?.tellings.length || 0;
+const TALK = ['Your 2-minute talk', [
+  ['What is this?', 'One of the ways to do the second part of your day. You talk once, for 2 minutes, about a topic you have not practised. There are no corrections.'],
+  ['Why do it?', 'Real conversations come without practice, so this trains you to find words quickly. It also shows how you speak on a normal day. Play the first one and the latest one under Progress, and hear what has changed.'],
   ['What to do', ['Tap Start talking and speak until the time is up, or tap I’ve finished.', 'Do not prepare. Mistakes and pauses are fine.']]]];
+const ACTING = () => ['Role play', [
+  ['What is this?', 'You are in a scene, and another person talks to you. You answer two times, and each answer is long. Nobody interrupts you.'],
+  ['Why do it?', 'In real life you often have to explain something, complain, or convince someone in one go. Here you can practise that safely.'],
+  ['What to do', ['Listen to the person. Tap the speaker to hear it again.', 'Look at the ideas under You could talk about. You do not have to use them all.', 'Tap the red button and speak until you have said everything.']],
+  ['How to fill the time', ['Say what you want first.', 'Tell what happened, in order.', 'Give two reasons and one example.', 'End by saying again what you want.']],
+  ['Who writes the reply?', on() ? 'After your first answer, an AI writes what the person says next, so it fits what you said. It gets your words, never your voice. If it takes too long, the scene goes on with its own reply.' : 'The replies are written in the app. Nothing leaves this phone.']]];
+const ACTED = ['Your role play', [
+  ['What is this page?', 'Your review comes first: what went well, what to work on, and sentences that would make your answer stronger. Below it is the whole scene.'],
+  ['What to do', ['Read the sentences under You could also say, aloud.', 'Play your second answer. Did you give reasons?', 'Use your goal next time.']],
+  ['Can it be wrong?', 'Yes. An AI writes the review. Tap Not for me to remove something.']]];
 const HELP = {
   today: () => ['Practise', [
-    ['What is this page?', 'Your practice starts here. You get one topic and tell the same story about it three times. It takes about 10 minutes.'],
-    ['What happens', ['Round 1: tell the story.' + (on() ? ' Then see mistakes and better ways to say things.' : ''), 'Round 2: tell it again in less time.' + (on() && me.say ? ' Then see words to say more clearly.' : ''), 'Round 3: tell it one last time, faster again.' + (on() && me.review ? ' Then get a review of the whole story.' : '')]],
+    ['What is this page?', 'Your practice starts here. There are two parts, every day: first one story told three times, then a role play or a 2-minute talk. It takes about 15 minutes.'],
+    ['The three ways to practise', ['Story: tell the same story three times, and get corrections.', 'Role play: someone talks to you, and you give two long answers.', 'Talk: speak once for 2 minutes about something new.']],
+    ['What happens in a story', ['Round 1: tell the story.' + (on() ? ' Then see mistakes and better ways to say things.' : ''), 'Round 2: tell it again in less time.' + (on() && me.say ? ' Then see words to say more clearly.' : ''), 'Round 3: tell it one last time, faster again.' + (on() && me.review ? ' Then get a review of the whole story.' : '')]],
     ['You can change', ['The topic: tap Another topic, or My own topic.', 'The time for each round: tap Change the time. Start with short rounds if talking for long is hard.']],
     ['Is it recording now?', 'No. Recording starts only when you tap Start talking on the next page.']]],
-  ready: () => isCheck() ? WEEKLY : [`Before round ${roundNow() + 1}`, [
+  ready: () => isCheck() ? TALK : isPlay() ? ACTING() : [`Before round ${roundNow() + 1}`, [
     ['What to do', roundNow() ? ['Read the sentences on this page aloud once.', 'Tap Start talking and tell the same story again.', 'You have less time now. Leave out small details, but get to the end.'] : ['Read the questions and think for a minute.', 'Tap Start talking and tell the story as you would tell a friend.', 'Do not write it down or stop to fix mistakes.']],
     ['Why?', [`You already know the story now, so your mind is free to find words faster and use the corrections.`, `The first round is for finding out what you want to say. It does not need to be good.`][roundNow() ? 0 : 1]],
     ['If you get stuck', 'While you record, tap Help me go on. You get the start of a sentence to finish.']]],
-  after: () => isCheck() ? WEEKLY : [`After round ${roundNow()}`, [
+  after: () => isCheck() ? TALK : [`After round ${roundNow()}`, [
     ['What is happening?', !on() ? 'Your recording is saved on this phone. Corrections are off. You can turn them on under Progress.' : ['', 'The app listens to round 1. It looks for up to two mistakes, and for wording that could sound more natural. This can take up to a minute.', me.say ? 'The app listens to how you say each word. It picks up to three words that were hard to understand. This takes about 20 seconds.' : 'Your recording is saved.', 'The app checks if you fixed your mistakes from round 1.' + (me.review ? ' Then it writes a review of all three rounds.' : '')][roundNow()]],
     ['What to do', ['Listen to yourself. Most people do not like their own voice at first. That passes.', 'You can carry on without waiting. Results are saved with the story.', 'If something went wrong with the recording, tap Record again.']],
     ...(on() ? [['Why only a few things?', 'It is easier to fix two things well than ten things badly.']] : [])]],
@@ -27,7 +38,7 @@ const HELP = {
     ['What is this page?', 'These are not grammar mistakes. People in India will understand them, but in other countries they can sound unusual.'],
     ['What to do', ['Tap the speaker, then say it aloud.', 'Use it in round 2.', 'If you do not want to change it, tap Not for me.']],
     ['Where do they go?', 'They are saved in My words, so you can read them again later.']]],
-  story: () => isCheck() ? WEEKLY : ['Your story', [
+  story: () => isCheck() ? TALK : isPlay() ? ACTED : ['Your story', [
     ['What is this page?', 'Everything about one story: your recordings and what the app found.'],
     ['What to do', ['Play round 1, then the last round. Listen for fewer pauses and smoother sentences.', ...(on() && me.review ? ['Read What to work on. Say each new sentence aloud once.', 'Remember the goal under Next time. You will see it again when you start your next story.'] : []), 'Give yourself a score from 1 to 10. Only you see it. It is for noticing how it felt.']],
     ...(on() && me.review ? [['Who writes the review?', 'An AI reads the words of your three rounds. It does not hear your voice, so it says nothing about pronunciation. It can be wrong. Tap Not for me if you disagree.']] : []),
@@ -45,12 +56,12 @@ const HELP = {
   summary: () => ['What keeps coming back', [
     ['What is this page?', 'Each review looks at one story. This page looks at all your stories together and shows what comes back again and again.'],
     ['When is it new?', 'Every Wednesday and Sunday morning, if you told a story since the last one. You will see a note under Practise.'],
-    ['What to do', ['Read the first pattern only. It came up most often.', 'Do the small practice under This week.', 'In your next story, pay attention to just that one thing.']],
+    ['What to do', ['Read the first pattern only. It came up most often.', 'Do the small practice under Do this every day.', 'In your next story, pay attention to just that one thing.']],
     ['If you do not agree', 'Remove the sentence under My words. It will not be counted next time.']]],
   progress: () => ['Progress', [
     ['What is this page?', 'It shows how often you practised, and lets you compare your speaking over time.'],
-    ['The circles', 'One circle for each of the last seven days. A full circle means you practised. Five days a week is plenty.'],
-    ['Weekly checks', 'Once a week, talk for 2 minutes about a new topic. Comparing these recordings is the most honest way to hear if you are getting better.'],
+    ['The circles', 'One circle for each of the last seven days. A full circle means you practised. Try to practise every day. If you miss a day, just carry on the next day.'],
+    ['2-minute talks', 'After your story, the app suggests a talk one day and a role play the next. You can always choose. Comparing the first one with the latest is the most honest way to hear if you are getting better.'],
     ['Voice', 'Choose if sentences are read to you in British or American English.'],
     ['Corrections', 'Here you can also turn corrections on or off. With corrections off, nothing leaves this phone.']]],
   learn: () => ['Things to keep in mind', [

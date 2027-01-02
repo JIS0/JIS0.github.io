@@ -79,3 +79,13 @@ dialog>div{padding:calc(20px + env(safe-area-inset-top,0px)) 20px calc(28px + en
 .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);margin:0}
 @media(prefers-reduced-motion:reduce){.halo{transition:none;transform:none!important}}
 .topic{scroll-margin-top:calc(12px + env(safe-area-inset-top,0px))}
+
+/* the three ways to practise, and the role plays */
+.modes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:4px;border-radius:99px;background:var(--deep);margin:14px 0 16px}.sheet .modes{background:var(--tint)}
+.modes button,.sheet .modes button{min-height:44px;padding:6px 4px;background:none}.modes [aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.bubble{background:var(--panel);border-radius:22px 22px 22px 6px;padding:14px 16px 16px;margin:16px 0 0}.sheet .bubble{background:var(--tint)}.sheet .bubble .hear{background:var(--panel)}
+.bubble .top{align-items:flex-start;gap:12px}.bubble .top p{margin:0;font-size:19px;line-height:1.4}
+.cues{list-style:none;padding:0;margin:0 0 18px;display:grid;gap:4px;text-align:center;font-size:17px;font-weight:600}.rec:has(.cues) .stage{width:min(54vw,210px,30vh);margin:18px auto 16px}
+.dots{display:flex;gap:10px;margin:22px 0 8px}.dots i{width:16px;height:16px;border-radius:50%;background:var(--hot);animation:dot 1.2s infinite ease-in-out}.dots i:nth-child(2){animation-delay:.2s}.dots i:nth-child(3){animation-delay:.4s}@keyframes dot{50%{transform:scale(.45);opacity:.5}}
+@media(prefers-reduced-motion:reduce){.dots i{animation:none}}
+.dock .soft{display:block;margin:0 auto}.how+details{margin-top:22px}#look:not(:empty)>h2:first-child{margin-top:34px}.sheet .in>#look:first-child>h2:first-child{margin-top:0}

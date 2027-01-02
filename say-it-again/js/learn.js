@@ -13,8 +13,13 @@ const LEARN = [
       ['', 'It is easier to fix two things well than ten things badly.']]],
     ['often', 'Short and often', [
       ['', 'You already know a lot of English. The hard part is finding the words quickly while you speak. That gets easier by speaking often, more than by reading rules.'],
-      ['What helps most', ['Ten minutes on most days, not one long session a week.', 'Speaking aloud, even when it feels strange.', 'Using new words in your next real conversation.']],
-      ['', 'Compare your weekly checks after a month, not after a day.']]]]],
+      ['What helps most', ['A little every day, not one long session a week.', 'Speaking aloud, even when it feels strange.', 'Using new words in your next real conversation.']],
+      ['', 'Compare your 2-minute talks after a month, not after a day.']]],
+    ['long', 'Give a long answer', [
+      ['', 'A long answer is easier when you know its shape. Then you never have to ask yourself what comes next.'],
+      ['Four steps', ['Say your main point first: I need a seat on the next flight.', 'Tell what happened, in order.', 'Give two reasons, and one example.', 'End with what you want: So please find me a seat today.']],
+      ['Words that join the parts', ['First of all, After that, In the end', 'The reason is, For example', 'I understand that, but', 'So what I am asking is']],
+      ['', 'If you get stuck, say your last idea again in other words. It gives you time to think.']]]]],
   ['How English sounds', [
     ['o', 'The letter o has many sounds', [
       ['', 'Malayalam is read the way it is written. English is not. So it is easy to say every o in the same way, often as a long oo.'],
