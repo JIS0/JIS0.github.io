@@ -20,6 +20,8 @@ const Checker = {
   me(change) { return this.ask('/me', change ? { method: 'POST', body: JSON.stringify(change), headers: { 'Content-Type': 'text/plain' } } : {}); },
   /* round 3, with the mistakes she was shown -> fixed, still or unused for each */
   async follow(blob, fixes) { return (await this.wait('/follow', new Blob([JSON.stringify(fixes.map(({ kind, said, better, mark }) => ({ kind, said, better, mark }))) + '\n', blob], { type: blob.type }))).follow; },
+  /* a recording she chose to send for a review */
+  send(blob, about) { return this.ask('/send', { method: 'POST', body: new Blob([JSON.stringify(about) + '\n', blob], { type: blob.type }), headers: { 'Content-Type': blob.type } }); },
   async wait(path, body) {
     const { id } = await this.ask(path, { method: 'POST', body, headers: { 'Content-Type': body.type } }); let misses = 0;
     for (const end = Date.now() + 240000; Date.now() < end;) {

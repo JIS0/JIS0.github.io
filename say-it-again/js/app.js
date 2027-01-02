@@ -117,7 +117,7 @@ const SCREENS = {
     <p>Tell this story in English, three times. Each round is shorter.</p>${discs(LENGTHS[len][1], 0)}<button class="go" data-a="begin">Start</button><p class="mid quiet">Recording does not start yet.</p>
     ${howTo(!stories().length)}<details><summary>Change the time</summary><div class="pick" role="group" aria-label="Time for each round">${Object.entries(LENGTHS).map(([k, [name, l]]) => `<button data-a="len" data-k="${k}" aria-pressed="${k === len}">${name}<small>${l.map(clock).join(', ')}</small></button>`).join('')}</div></details>${check}`;
   },
-  stories() { return `<h1 tabindex="-1">My stories</h1>${stories().length ? '<p>Tap a story to hear it and see its mistakes.</p>' : ''}${unchecked().length ? `<div class="card"><h2>${unchecked().length === 1 ? 'One story is' : unchecked().length + ' stories are'} not checked yet</h2><p>Find mistakes in what you already recorded. Rounds 1 and 3 go to your home server and are deleted there straight away.</p><button class="dark" data-a="lookall">Find mistakes</button></div>` : ''}${notes()}${stories().map(listed).join('') || '<p>Nothing here yet. Your recordings are kept here after you tell a story.</p><button class="go" data-a="home">Tell your first story</button>'}<p class="quiet">${Checker.on() ? 'Recordings stay on this device. Rounds 1 and 3 of each story also go to your home server to check for mistakes, and are deleted there straight away. Words and sentences to practise are kept there as text.' : 'Recordings stay on this device. Nothing is sent anywhere.'}</p>`; },
+  stories() { return `<h1 tabindex="-1">My stories</h1>${stories().length ? '<p>Tap a story to hear it and see its mistakes.</p>' : ''}${unchecked().length ? `<div class="card"><h2>${unchecked().length === 1 ? 'One story is' : unchecked().length + ' stories are'} not checked yet</h2><p>Find mistakes in what you already recorded. They go to your home server and are deleted there straight away.</p><button class="dark" data-a="lookall">Find mistakes</button></div>` : ''}${notes()}${stories().map(listed).join('') || '<p>Nothing here yet. Your recordings are kept here after you tell a story.</p><button class="go" data-a="home">Tell your first story</button>'}<p class="quiet">${Checker.on() ? 'Recordings stay on this device. Each round also goes to your home server to be checked, and is deleted there straight away. If you send a story for a review, it is kept there for 14 days. Words and sentences to practise are kept there as text.' : 'Recordings stay on this device. Nothing is sent anywhere.'}</p>`; },
   progress() {
     const c = checks(), t = dayNo(Date.now()), did = new Set(past.flatMap(s => s.tellings.map(x => dayNo(x.at)))), week = Array.from({ length: 7 }, (_, i) => t - 6 + i), n = week.filter(d => did.has(d)).length, f = c.at(-1), l = c[0];
     return `<h1 tabindex="-1">${n === 0 ? 'No practice yet this week' : `${n} ${n === 1 ? 'day' : 'days'} in the last week`}</h1><p>Five days a week is plenty.</p>${notes()}
@@ -150,7 +150,7 @@ const SCREENS = {
     const n = story.tellings.length, check = story.kind === 'check', full = complete(story);
     return `<h1 tabindex="-1">${check ? 'Your 2-minute recording' : full ? 'All three rounds are done' : esc(story.topic)}</h1><p>${check || full ? esc(story.topic) + '. ' : ''}${date(story.created)}</p>${notes()}
     ${n > 1 ? `<p>Listen to both. Can you hear fewer pauses at the end?</p><button class="go" data-a="compare">Play round 1, then round ${n}</button>` : ''}<div id="look" role="status">${lookBox()}</div>${check ? '' : '<h2>Recordings</h2>'}<div class="card">${story.tellings.map((_, i) => player(story, i, check ? 'Recording' : `Round ${i + 1}`)).join('')}</div>
-    ${check ? '' : '<p class="quiet">Low, flat parts are pauses.</p>'}${full ? scoreBox(story) : `<button class="go" data-a="carry">Carry on with round ${n + 1}</button>`}
+    ${check ? '' : '<p class="quiet">Low, flat parts are pauses.</p>'}${full ? scoreBox(story) : ''}${sendBox(story)}${full ? '' : `<button class="go" data-a="carry">Carry on with round ${n + 1}</button>`}
     <div class="row"><button class="dark" data-a="leave">Finish</button>${check && back === 'today' ? '<button class="link" data-a="redo">Record it again</button>' : ''}${asking ? '<button data-a="drop">Yes, delete it</button><button data-a="keep">Keep it</button>' : '<button class="link" data-a="ask">Delete</button>'}</div>`;
   },
   fix() {
@@ -262,6 +262,18 @@ async function save(s, i) {
   const url = URL.createObjectURL(file), link = Object.assign(document.createElement('a'), { href: url, download: name }); link.click(); setTimeout(() => URL.revokeObjectURL(url), 6e4);
 }
 
+/* ---- sending a story for a review, only when she asks for it ---- */
+let sending = '';
+const sendBox = s => !Checker.on() ? '' : `<div class="card" id="send" role="status"><h2 style="margin-top:0">${s.sent === s.tellings.length ? 'This story is sent' : 'Send this story for a review'}</h2><p>${s.sent === s.tellings.length ? 'Your home server deletes it after 14 days.' : sending === 'failed' ? 'It could not be sent. Check the internet and try again.' : 'A person or an AI helper can then go through it and tell you what to work on. Your home server keeps it for 14 days.'}</p>${s.sent === s.tellings.length ? '' : `<button class="dark" data-a="send"${sending === 'busy' ? ' disabled' : ''}>${sending === 'busy' ? 'Sending…' : sending ? 'Try again' : 'Send it'}</button>`}</div>`;
+async function send() {
+  const s = story, draw = () => { const el = $('#send'); if (el && story === s) el.outerHTML = sendBox(s); }; if (sending === 'busy') return; sending = 'busy'; draw();
+  try {
+    for (const [i, t] of s.tellings.entries()) { const a = await Store.audio(t.id); if (!a) continue; await Checker.send(new Blob([a.buf], { type: a.mime }), { id: t.id, round: i + 1, of: s.lens.length, topic: s.topic, at: t.at, secs: t.secs, mime: a.mime, note: t.note, fixes: t.fixes, phrases: t.phrases, say: t.say, follow: t.follow }); }
+    s.sent = s.tellings.length; sending = ''; await Store.save(s);
+  } catch { sending = 'failed'; }
+  draw();
+}
+
 /* ---- buttons ---- */
 const at = b => past.find(s => s.id === b.dataset.s) || story;
 async function keepNote() { const el = $('#note'), t = story?.tellings.at(-1); if (el && t && t.note !== el.value.trim()) { t.note = el.value.trim(); await Store.save(story); } }
@@ -277,7 +289,7 @@ const ACTIONS = {
     try { await Recorder.start(story.lens[story.tellings.length], { tick, done }); show('rec'); } catch (e) { note = e.name; show('mic'); } finally { busy = false; }
   },
   finish() { Recorder.stop(); }, cancel() { Recorder.stop(false); }, stuck: help,
-  async next() { await keepNote(); onward(); }, carry: onward, resume(b) { story = at(b); back = 'today'; onward(); }, look() { look(story); }, look3() { look(story, 2); }, look2() { look(story, 1); },
+  async next() { await keepNote(); onward(); }, send, carry: onward, resume(b) { story = at(b); back = 'today'; onward(); }, look() { look(story); }, look3() { look(story, 2); }, look2() { look(story, 1); },
   speak(b) { hush(); const u = new SpeechSynthesisUtterance(b.dataset.w); u.lang = 'en-US'; u.rate = .8; speechSynthesis.cancel(); speechSynthesis.speak(u); },
   clip2(b) { const w = story.tellings[1].say[b.dataset.i]; return play(story, 1, w.start / story.tellings[1].secs, null, w.end); },
   async noway(b) { const x = story.tellings[0].phrases[b.dataset.i]; x.no = true; await Store.save(story); if (x.id) sync({ drop: ['phrases', x.id] }); if (view === 'ways' && !ways(story.tellings[0]).length) onward(); else show(view, false); },
@@ -290,13 +302,13 @@ const ACTIONS = {
   async notsaid(b) { const f = story.tellings[0].fixes[b.dataset.i ?? fixAt]; f.done = 'no'; await Store.save(story); if (f.id) sync({ drop: ['phrases', f.id] }); if (view === 'story') show('story', false); else onward(); },
   codebox() { codeBox = true; show('progress', false); $('#code').focus(); }, codeoff() { Checker.forget(); show('progress', false); },
   async codeon(b) { const v = $('#code').value; b.disabled = true; b.textContent = 'Connecting…'; const bad = await Checker.connect(v); codeBox = !!bad; if (bad) note = bad; else { for (const k in chk) if (chk[k] === 'code') delete chk[k]; sync().then(sendOld); again(); } show('progress', !!bad); },
-  async redo() { const t = story.tellings.pop(); for (const f of story.tellings[0]?.fixes || []) delete f.r3; await Store.drop(story, [t.id], story.tellings.length ? story : null); past = await Store.all(); show('ready'); },
+  async redo() { const t = story.tellings.pop(); delete story.sent; for (const f of story.tellings[0]?.fixes || []) delete f.r3; await Store.drop(story, [t.id], story.tellings.length ? story : null); past = await Store.all(); show('ready'); },
   play(b) { return play(at(b), +b.dataset.i); }, save(b) { return save(at(b), +b.dataset.i); },
   seek(b, e) { const x = b.getBoundingClientRect(); return play(at(b), +b.dataset.i, Math.min(.98, Math.max(0, (e.clientX - x.left) / x.width))); },
   compare() { return play(story, 0, 0, () => play(story, story.tellings.length - 1, 0)); },
   thennow() { const c = checks(); return play(c.at(-1), 0, 0, () => play(c[0], 0, 0)); },
   async score(b) { story.score = +b.dataset.k; await Store.save(story); past = await Store.all(); for (const x of app.querySelectorAll('[data-a=score]')) x.setAttribute('aria-pressed', x === b); },
-  open(b) { story = at(b); back = view; asking = false; show('story'); }, ask() { asking = true; show('story', false); }, keep() { asking = false; show('story', false); },
+  open(b) { story = at(b); if (sending !== 'busy') sending = ''; back = view; asking = false; show('story'); }, ask() { asking = true; show('story', false); }, keep() { asking = false; show('story', false); },
   async drop() { await Store.drop(story, story.tellings.map(t => t.id)); asking = false; story = null; past = await Store.all(); show(back); },
   async leave() { await keepNote(); past = await Store.all(); asking = false; if (stories().some(s => s.topic === topic && complete(s))) newTopic(); show(back); }
 };

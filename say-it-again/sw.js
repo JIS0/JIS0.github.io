@@ -1,5 +1,5 @@
 /* Offline copy of the whole app. tools/publish.js fills in the two lines below; a new version replaces the old one on the next opening. */
-const VERSION = '40f772916919';
+const VERSION = 'd19933b0b6c0';
 const FILES = ["./","manifest.webmanifest","css/app.css","js/app.js","js/checker.js","js/data.js","js/recorder.js","js/store.js","fonts/anek-devanagari-latin-wght-normal.woff2","icons/icon-180.png","icons/icon-192.png","icons/icon-512.png"];
 const NAME = 'say-it-again-' + VERSION;
 self.addEventListener('install', e => e.waitUntil((async () => { const c = await caches.open(NAME); await c.addAll(FILES.map(f => new Request(f, { cache: 'reload' }))); await self.skipWaiting(); })()));
