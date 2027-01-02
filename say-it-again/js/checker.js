@@ -1,4 +1,4 @@
-/* Sends the first telling to the private corrections service. The connection code is "https://address#secret" and stays on this device. */
+/* Sends rounds 1 and 3 to the private corrections service. The connection code is "https://address#secret" and stays on this device. */
 const Checker = {
   parts() { const m = /^(https:\/\/[^\s#]+|http:\/\/localhost:\d+)#([\w-]{24,})$/.exec(Store.get('code') || ''); return m && { url: m[1].replace(/\/$/, ''), key: m[2] }; },
   on() { return !!this.parts(); }, forget() { Store.set('code', ''); },
@@ -12,12 +12,16 @@ const Checker = {
     Store.set('code', text.replace(/\s+/g, '')); if (!this.on()) { this.forget(); return 'That is not a full connection code. Copy all of it and paste it again.'; }
     try { await this.ask('/ready'); return ''; } catch (e) { this.forget(); return e.message === 'code' ? 'That code was not accepted.' : 'The corrections service did not answer. Check the internet and try again.'; }
   },
-  async check(blob) {
-    const { id } = await this.ask('/check', { method: 'POST', body: blob, headers: { 'Content-Type': blob.type } }); let misses = 0;
+  /* round 1 -> up to two mistakes */
+  async check(blob) { const j = await this.wait('/check', blob); return { fixes: j.fixes.slice(0, 2), words: j.words || 0 }; },
+  /* round 3, with the mistakes she was shown -> fixed, still or unused for each */
+  async follow(blob, fixes) { return (await this.wait('/follow', new Blob([JSON.stringify(fixes.map(({ kind, said, better, mark }) => ({ kind, said, better, mark }))) + '\n', blob], { type: blob.type }))).follow; },
+  async wait(path, body) {
+    const { id } = await this.ask(path, { method: 'POST', body, headers: { 'Content-Type': body.type } }); let misses = 0;
     for (const end = Date.now() + 240000; Date.now() < end;) {
       await new Promise(r => setTimeout(r, 1500)); let j;
       try { j = await this.ask('/check/' + id); misses = 0; } catch (e) { if (e.message === 'code' || e.message === 'status 404' || ++misses > 5) throw e; continue; }   // a locked phone drops a request or two
-      if (j.state === 'failed') throw Error('failed'); if (j.state === 'done') return { fixes: j.fixes.slice(0, 2), words: j.words || 0 };
+      if (j.state === 'failed') throw Error('failed'); if (j.state === 'done') return j;
     }
     throw Error('slow');
   }

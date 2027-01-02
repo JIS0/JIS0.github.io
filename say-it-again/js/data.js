@@ -36,7 +36,7 @@ const STARTERS = ['After that…', 'The funny thing was…', 'What I remember mo
 const CHECK_STARTERS = ['I think that…', 'For example…', 'The main reason is…', 'On the other hand…', 'What I mean is…', 'Another thing is…', 'In my experience…'];
 /* seconds for tellings 1, 2 and 3 */
 const LENGTHS = {
-  usual: ['Usual', [120, 90, 60]], short: ['Shorter', [60, 45, 30]],
+  usual: ['Usual', [120, 90, 60]], short: ['Shorter', [60, 45, 30]], quick: ['Shortest', [45, 35, 30]],
   long: ['Longer', [240, 180, 120]], test: ['Sound test', [15, 10, 8]]
 };
 const CHECK_SECONDS = 120, CHECK_EVERY = 7;
