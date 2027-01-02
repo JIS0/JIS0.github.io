@@ -35,17 +35,17 @@ const toFix = () => story.tellings.length === 1 && story.tellings[0].fixes ? sto
 const chk = {}, unchecked = () => Checker.on() ? tales().filter(s => { const t = s.tellings[0]; return t && !t.fixes && !t.quiet && chk[t.id] !== 'busy'; }) : [];
 const found = t => (t.fixes || []).filter(f => f.done !== 'no'), things = (n, w) => `${n === 1 ? 'one' : 'two'} ${w}${n === 1 ? '' : 's'}`;
 /* Her lists live on the home server. This device keeps a copy, so they also open without internet. */
-let me = { phrases: [], words: [], say: false, review: false, summary: null, o: null }; try { me = { ...me, ...JSON.parse(Store.get('me') || '{}') }; } catch { }
-function keep(x) { if (!x?.phrases) return; const more = (x.o?.words.length || 0) !== (me.o?.words.length || 0); me = x; Store.set('me', JSON.stringify(x)); if (more && ['after', 'story'].includes(view)) refresh(); else if (['words', 'summary'].includes(view) || view === 'progress' && !codeBox || view === 'today' && newSummary() && !own) show(view, false); }
+let me = { phrases: [], words: [], say: false, review: false, week: null, o: null }; try { me = { ...me, ...JSON.parse(Store.get('me') || '{}') }; } catch { }
+function keep(x) { if (!x?.phrases) return; const more = (x.o?.words.length || 0) !== (me.o?.words.length || 0); me = x; Store.set('me', JSON.stringify(x)); if (more && ['after', 'story'].includes(view)) refresh(); else if (['words', 'week'].includes(view) || view === 'progress' && !codeBox || view === 'today' && newWeek() && !own) show(view, false); }
 async function sync(change) { if (!Checker.on()) return; try { keep(await Checker.me(change)); } catch { } }
 async function sendOld() {   // mistakes found before the lists existed
   if (Store.get('sent') || !Checker.on()) return; const add = tales().flatMap(s => found(s.tellings[0] || {}).filter(f => !f.id).map(({ kind, said, better }) => ({ kind, said, better })));
   try { keep(await Checker.me(add.length ? { add } : undefined)); Store.set('sent', '1'); } catch { }
 }
-const newSummary = () => Checker.on() && me.summary?.themes.length > 0 && Number(Store.get('read') || 0) < me.summary.at;
-const summaryCard = () => newSummary() ? `<div class="card"><h2>Your new summary is ready</h2><p>See what came up most in your stories, and one thing to practise.</p><button class="dark" data-a="summary">Read it</button></div>` : '';
+const newWeek = () => Checker.on() && !!me.week && Number(Store.get('read') || 0) < me.week.at; let weekAt = 0;   // 0: the newest page
+const weekCard = () => newWeek() ? `<div class="card"><h2>Your week in review</h2><p>See which mistakes came back in your stories, and the ideas behind them.</p><button class="dark" data-a="week">Read Last week</button></div>` : '';
 const ways = t => (t?.phrases || []).filter(x => !x.no);
-const sayable = s => { const t = s.tellings[1]; return Checker.on() && me.say && s.kind !== 'check' && !!t && !t.quiet && !t.say; };
+const sayable = s => { const t = s.tellings[1]; return Checker.on() && me.say && s.kind !== 'check' && !!t && !t.quiet && (!t.say || !t.say.length && !t.again); };   // none found used to mean nothing to show, so those are asked about once more
 /* Round 3 shows whether she fixed them. Each fix then carries r3: { state: fixed, still or unused, and what she said }. */
 const followable = s => { const t = s.tellings[2]; return Checker.on() && s.kind !== 'check' && !!t && !t.quiet && !t.follow && found(s.tellings[0]).length > 0; };
 const r3 = s => { const f = found(s.tellings[0]); return !s.tellings[2]?.follow || !f.length ? '' : f.every(x => x.r3?.state === 'fixed') ? 'fixed' : f.some(x => x.r3?.state === 'still') ? 'still' : 'part'; };
@@ -70,7 +70,7 @@ function habits() {
   const top = [...n.values()].filter(x => x.c > 1).sort((a, b) => b.c - a.c).slice(0, 3);
   return top.length ? `<h2>Worth watching</h2><p>These came up more than once in your last 20 stories.</p><div class="card"><ul>${top.map(x => `<li><strong>${esc(NAMES[x.f.kind] || 'Grammar')}</strong>, ${x.c} times. ${esc(x.f.rule)}</li>`).join('')}</ul></div>` : '';
 }
-const codeCard = () => Checker.on() ? `<h2>Corrections are on</h2><p>After round 1, you get up to two mistakes to fix and better ways to say things. ${me.say ? 'After round 2, you get up to three words to say clearly. ' : ''}After round 3, you see if you fixed them${me.review ? ' and get a review of the whole story' : ''}.</p><div class="row"><button class="link" data-a="codeoff">Turn corrections off</button></div>`
+const codeCard = () => Checker.on() ? `<h2>Corrections are on</h2><p>After round 1, you get up to two mistakes to fix and better ways to say things. ${me.say ? 'After round 2, you get one to three words to say clearly. ' : ''}After round 3, you see if you fixed them${me.review ? ' and get a review of the whole story' : ''}.</p><div class="row"><button class="link" data-a="codeoff">Turn corrections off</button></div>`
   : `<h2>Corrections</h2><p>Get up to two mistakes to fix after round 1. You need a connection code.</p>${codeBox ? '<div class="card"><label for="code">Connection code</label><input id="code" autocomplete="off" autocapitalize="off" spellcheck="false"><div class="row"><button class="dark" data-a="codeon">Connect</button></div></div>' : '<div class="row"><button data-a="codebox">Enter the code</button></div>'}`;
 const nextLabel = () => { const n = story.tellings.length, left = toFix(); return complete(story) ? 'Next: hear the change' : n === 1 && chk[story.tellings[0].id] === 'busy' ? 'Carry on without waiting' : left >= 0 ? (leftToFix(story) > 1 ? 'Next: fix two things' : 'Next: fix one thing') : n === 1 && ways(story.tellings[0]).length && !story.tellings[0].seen ? 'Next: better ways to say it' : `Next: round ${n + 1}`; };
 const card = (h, p, b = '') => `<div class="card"><h2>${h}</h2><p>${p}</p>${b}</div>`;
@@ -94,12 +94,13 @@ const says = w => { const uk = ukOf(w), row = (name, x, lang) => `<span class="l
 const wordCard = (w, more = '', extra = '', tag = '') => `<div class="item"><div class="top"><h3 class="better">${esc(w.word)}${tag ? ` <span class="tag">${tag}</span>` : ''}</h3>${more}</div>${says(w)}${w.sound ? `<p>Listen for <strong>${esc(w.sound)}</strong>.${w.heard ? ` It sounded like ${esc(w.heard)}.` : ''} ${esc(w.tip || '')}</p>` : ''}${extra}</div>`;
 const swap = (label, from, to, why, acts = '', more = '') => `<div class="item"><div class="two"><span class="label">${label}</span><p class="from">${from}</p><i></i><span class="label">Say</span><p class="better">${esc(to)}</p>${speaker(to)}</div><p>${why}</p>${more}${acts ? `<div class="row left">${acts}</div>` : ''}</div>`;
 const newO = s => { const t = s.tellings.at(-1); return !t || s.kind === 'check' ? [] : (me.o?.words || []).filter(w => w.first * 1000 > s.created && w.first * 1000 < t.at + 9e5); };
-const metBox = () => { const n = ['after', 'story'].includes(view) ? newO(story) : []; return n.length ? `<details class="found"><summary>You found ${n.length === 1 ? 'a tricky word' : n.length + ' tricky words'} with o: ${n.map(w => esc(w.word)).join(', ')}</summary><div>${n.map(w => wordCard(w, '', `<p>${esc(w.tip)}</p>`)).join('')}<p class="quiet">${n.length === 1 ? 'It is' : 'They are'} saved in My words. The app cannot hear yet if you say the o right, so listen and compare.</p></div></details>` : ''; };
+const metBox = () => { const n = ['after', 'story'].includes(view) ? newO(story) : []; return n.length ? `<details class="found"><summary>You found ${n.length === 1 ? 'a tricky word' : n.length + ' tricky words'} with an o sound: ${n.map(w => esc(w.word)).join(', ')}</summary><div>${n.map(w => wordCard(w, '', `<p>${esc(w.tip)}</p>`)).join('')}<p class="quiet">${n.length === 1 ? 'It is' : 'They are'} saved in My words. This does not mean that you said ${n.length === 1 ? 'it' : 'them'} wrong. Listen and compare.</p></div></details>` : ''; };
 const wayCard = (x, i) => swap('You said', marked(x), x.to, esc(x.why), `<button class="link" data-a="noway" data-i="${i}">Not for me</button>`);
 const wayList = t => (t.phrases || []).map((x, i) => x.no ? '' : wayCard(x, i)).join('');
 const sayBox = s => {
   const t = s.tellings[1], c = chk[t?.id]; if (!t || t.quiet || !Checker.on()) return '';
-  if (t.say) return t.say.length ? `<h2>Words to say clearly</h2><p>Hear each word, then say it aloud three times. The capitals show the strong part.</p>${t.say.map((w, i) => wordCard(w, '', `<button class="link" data-a="clip2" data-i="${i}">Hear yourself say it</button>`)).join('')}` : card('Your words were clear', `I found no word to work on in ${s.kind === 'play' ? 'your second answer' : 'round 2'}.`);
+  const place = w => { const n = w.round || 2; return s.kind === 'play' ? `your ${n === 2 ? 'second' : 'first'} answer` : 'round ' + n; };
+  if (t.say?.length || t.say && t.again) return t.say.length ? `${t.say[0].polish ? '<h2>One word to polish</h2><p>Every word was easy to understand. This one was the least clear, so say it aloud three times.</p>' : '<h2>Words to say clearly</h2><p>Hear each word, then say it aloud three times. The capitals show the strong part.</p>'}${t.say.map((w, i) => wordCard(w, '', `${w.times > 1 ? `<p class="quiet">This came up in ${w.times} rounds.</p>` : ''}<button class="link" data-a="clip2" data-i="${i}">Hear yourself say it in ${place(w)}</button>`)).join('')}` : card('No word to show this time', 'I could not hear enough clear words in this recording.');
   if (!me.say) return '';
   return c === 'busy' ? card('Checking your pronunciation…', 'This takes about 20 seconds. Listen to yourself while you wait.') : c ? card('I could not check your pronunciation', 'You can try again, or carry on.', '<button data-a="look2">Try again</button>') : card('Pronunciation is not checked yet', `Find the words in ${s.kind === 'play' ? 'your second answer' : 'round 2'} that were hard to understand.`, '<button class="dark" data-a="look2">Check it</button>');
 };
@@ -126,17 +127,17 @@ const sheet = (html, dock = '') => `<div class="sheet"><div class="in">${html}</
 const lookAll = () => lookBox() + metBox();
 const DAYS7 = () => { const t = dayNo(Date.now()), did = new Set(past.flatMap(s => s.tellings.map(x => dayNo(x.at)))), week = Array.from({ length: 7 }, (_, i) => t - 6 + i), n = week.filter(d => did.has(d)).length; return [n, `<div class="days" role="img" aria-label="Practised on ${n} of the last 7 days">${week.map(d => `<span class="${did.has(d) ? 'did' : ''}"><i></i>${new Date(d * 864e5).toLocaleDateString(undefined, { weekday: 'short', timeZone: 'UTC' })}</span>`).join('')}</div>`]; };
 
-/* The 28 words with o: a ring for each one, filled when she has used the word. Hidden words are not even on this phone. */
+/* The 40 words with an o sound: a ring for each one, filled when she has used the word. Hidden words are not even on this phone. */
 const oBox = () => {
   const o = me.o; if (!o?.all) return ''; const n = o.words.length;
-  return `<h2>Tricky words with o</h2><div class="os" role="img" aria-label="${n} of ${o.all} words found">${Array.from({ length: o.all }, (_, i) => `<i${i < n ? ' class="on"' : ''}></i>`).join('')}</div><p>${n === o.all ? 'You have found them all.' : n ? `You have found ${n} of ${o.all}. The others stay hidden until you use them in a story.` : `${o.all} words are hidden here. Each one opens when you use it in a story.`}</p><button class="link" data-a="topic" data-k="o">Why is the letter o tricky?</button>
+  return `<h2>Tricky o sounds</h2><div class="os" role="img" aria-label="${n} of ${o.all} words found">${Array.from({ length: o.all }, (_, i) => `<i${i < n ? ' class="on"' : ''}></i>`).join('')}</div><p>${n === o.all ? 'You have found them all.' : n ? `You have found ${n} of ${o.all}. The others stay hidden until you use them in a story.` : `${o.all} words are hidden here. Each one opens when you use it in a story.`}</p><button class="link" data-a="topic" data-k="o">Why are o sounds tricky?</button>
   ${o.groups.map(g => { const list = o.words.filter(w => w.group === g.key); return list.length ? `<details${list.some(w => w.first > seenO) ? ' open' : ''}><summary>${esc(g.title)} <small>${list.length} of ${g.all}</small></summary><div>${g.key === 'odd' ? '' : `<p>${esc(list[0].tip)}</p>`}${list.map(w => wordCard(w, '', g.key === 'odd' ? `<p>${esc(w.tip)}</p>` : '', w.first > seenO ? 'New' : '')).join('')}</div></details>` : ''; }).join('')}`;
 };
 
 /* ---- screens ---- */
 const SCREENS = {
   today() {
-    const open = !mode && unfinished(), home = onIphone && !installed ? '<div class="card"><h2>Put this on your Home Screen first</h2><p>In Safari, tap Share, then Add to Home Screen, and open it from there. Recordings made here in Safari do not move across.</p></div>' : '', now = mode || suggest(), rest = home + notes() + summaryCard();
+    const open = !mode && unfinished(), home = onIphone && !installed ? '<div class="card"><h2>Put this on your Home Screen first</h2><p>In Safari, tap Share, then Add to Home Screen, and open it from there. Recordings made here in Safari do not move across.</p></div>' : '', now = mode || suggest(), rest = home + notes() + weekCard();
     const times = `<details><summary>Change the time</summary><div class="pick" role="group" aria-label="Time to talk">${Object.entries(LENGTHS).map(([k, [name, l]]) => `<button data-a="len" data-k="${k}" aria-pressed="${k === len}">${name}<small>${l.slice(0, now === 'play' ? 2 : 3).map(clock).join(', ')}</small></button>`).join('')}</div></details>`;
     if (open) { const n = open.tellings.length, left = leftToFix(open), play = open.kind === 'play';
       return head(`Your ${play ? 'role play' : 'story'} is not finished`, esc(open.topic), `${discs(open.lens, n, play ? 'Answer' : 'Round')}<p class="mid">${play ? `Next: your second answer, in ${mins(open.lens[n])}.` : left ? `Next: fix ${left > 1 ? 'two things' : 'one thing'}, then round 2.` : `Next: round ${n + 1}. Tell the same story in ${mins(open.lens[n])}.`}</p><button class="go" data-a="resume" data-s="${esc(open.id)}">Carry on</button>`) + sheet(`${rest}<h2>Or start something else</h2>${modeBar('')}`); }
@@ -147,13 +148,13 @@ const SCREENS = {
     return head(parts, esc(topic), `${modeBar(now)}<div class="row left"><button data-a="shuffle">Another topic</button><button data-a="own" aria-expanded="${own}">My own topic</button></div>
     ${own ? '<div class="card"><label for="mine">What do you want to talk about?</label><input id="mine" maxlength="80" autocomplete="off" enterkeyhint="done"><div class="row"><button class="dark" data-a="useown">Use this topic</button></div></div>' : ''}
     ${discs(LENGTHS[len][1], 0)}<p class="mid">Tell this story in English, three times.</p><button class="go" data-a="begin">Start</button>${start}`) + sheet(`${home}${notes()}
-    ${tales().length ? '' : howTo(true)}${times}${summaryCard()}`);
+    ${tales().length ? '' : howTo(true)}${times}${weekCard()}`);
   },
   stories() { return head(stories().length ? `${stories().length} ${stories().length === 1 ? 'story' : 'stories'} so far` : 'Nothing here yet', 'My stories', stories().length ? '<p>Tap a story to hear it and see what to work on.</p>' : '<p>Your recordings are kept here after you tell a story.</p><button class="go" data-a="home">Tell your first story</button>') + sheet(`${notes()}${unchecked().length ? `<div class="card"><h2>${unchecked().length === 1 ? 'One story is' : unchecked().length + ' stories are'} not checked yet</h2><p>Find mistakes in what you already recorded. They go to your home server and are deleted there after a week.</p><button class="dark" data-a="lookall">Find mistakes</button></div>` : ''}<div class="list">${stories().map(listed).join('')}</div><details><summary>Where do my recordings go?</summary><p>${Checker.on() ? `Recordings stay on this device. Each round also goes to your home server to be checked. It is kept there for a week, so that someone can go through it with you, and then deleted.${me.review ? ' For your review, the words of your story go to an AI service on the internet, but never your voice. That service is listed as keeping nothing.' : ''} Words and sentences to practise are kept there as text.` : 'Recordings stay on this device. Nothing is sent anywhere.'}</p></details>`); },
   progress() {
     const c = checks(), [n, days] = DAYS7(), f = c.at(-1), l = c[0];
     return head('Progress', n === 0 ? 'No practice yet this week' : `${n} ${n === 1 ? 'day' : 'days'} in the last week`, `${days}<p>Try to practise every day. If you miss a day, just carry on the next day.</p>`) + sheet(`${notes()}
-    ${me.review && Checker.on() ? `<div class="card"><h2>What keeps coming back</h2><p>${me.summary ? `Your stories together, last looked at on ${date(me.summary.at * 1000)}.` : 'Every Wednesday and Sunday, the app looks at all your stories together.'}</p><button class="dark" data-a="summary">${me.summary ? 'Read the summary' : 'How it works'}</button></div>` : habits()}
+    ${me.review && Checker.on() ? `<div class="card"><h2>Last week</h2><p>${me.week ? `The mistakes that came back in your stories, and the ideas behind them. Written on ${date(me.week.at * 1000)}.` : 'The app reads all your stories of the week together and shows you which mistakes come back, and why.'}</p><button class="dark" data-a="week">${me.week ? 'Read Last week' : 'How it works'}</button></div>` : habits()}
     <h2>2-minute talks</h2>${!c.length ? '<p>Talk for 2 minutes about something new, without practice. Later you can compare the first one with the latest.</p><button class="go" data-a="check">Record the first one</button>'
       : c.length === 1 ? `<p>This is your first talk. ${checkDue() ? 'Today’s talk is ready.' : 'The next one is ready tomorrow.'}</p>${player(f, 0, 'First talk')}${checkDue() ? '<button class="go" data-a="check">Start today’s talk</button>' : ''}<h3>All talks</h3><div class="list">${listed(l)}</div>`
         : `<p>Hear how you have changed. Low, flat parts are pauses.</p>${player(f, 0, 'First, ' + date(f.created))}${player(l, 0, 'Latest, ' + date(l.created))}<button class="go" data-a="thennow">Play the first, then the latest</button>${checkDue() ? '<div class="row"><button class="dark" data-a="check">Start today’s talk</button></div>' : ''}<details><summary>All talks <small>${c.length}</small></summary><div class="list">${c.map(listed).join('')}</div></details>`}
@@ -198,12 +199,19 @@ const SCREENS = {
     const t = story.tellings[0];
     return head(esc(story.topic), 'Better ways to say it', '<p>These sound more natural in English. Say each one aloud, then use it in round 2.</p>') + sheet(`${notes()}${wayList(t)}<div class="row"><button class="link" data-a="leave">Stop for now</button></div>`, '<button class="go" data-a="wayson">Next: round 2</button>');
   },
-  summary() {
-    const m = me.summary, hard = me.words.filter(w => !w.learned).slice(0, 5), old = `<div class="row"><button class="soft" data-a="tab" data-k="progress">Back to Progress</button></div>`;
-    if (!m) return head('Twice a week', 'What keeps coming back') + sheet(`${notes()}<p>Nothing here yet. The app looks at all your stories together every Wednesday and Sunday morning. It needs at least four saved sentences.</p>${old}`);
-    return head(`${date(m.at * 1000)}, from ${m.looked} sentences`, 'What keeps coming back', m.themes.length ? `<ol class="themes">${m.themes.map(t => `<li><span>${esc(t.title)}</span><b>${t.times} times</b><i style="width:${Math.round(100 * t.times / m.themes[0].times)}%"></i></li>`).join('')}</ol>` : '') + sheet(`${notes()}
-    ${m.themes.map(t => `<h2>${esc(t.title)}</h2><p>${esc(t.why)}${t.again ? ' <span class="quiet">This was also in your last summary.</span>' : ''}</p>${t.examples.map(x => `<div class="item"><div class="two"><span class="label">You said</span><p class="from">${esc(x.from)}</p><i></i><span class="label">Say</span><p class="better">${esc(x.to)}</p>${speaker(x.to)}</div></div>`).join('')}<div class="card"><h3>Do this every day</h3><p>${esc(t.practice)}</p></div>`).join('') || '<p>No pattern this time. The things in your stories were all different.</p>'}
-    ${hard.length ? `<h2>Words to say clearly</h2>${hard.map(w => `<div class="item slim"><p><strong>${esc(w.word)}</strong>: ${esc(easyOf(w))}</p>${speaker(w.word)}</div>`).join('')}` : ''}<p class="quiet">A new summary comes every Wednesday and Sunday, if you told a new story. An AI groups the sentences, so it can be wrong.</p>${old}`);
+  week() {
+    const all = me.week ? [me.week, ...me.week.older || []] : [], w = all[weekAt] || all[0], hard = me.words.filter(x => !x.learned).slice(0, 5), old = '<div class="row"><button class="soft" data-a="tab" data-k="progress">Back to Progress</button></div>';
+    const slim = x => `<div class="item slim"><p class="better">${esc(x)}</p>${speaker(x)}</div>`, day = t => date(t * 1000);
+    if (!w) return head('All your stories together', 'Last week') + sheet(`${notes()}<p>Nothing here yet. Tell two or three stories first. Then an AI reads everything you said and looks for mistakes that come back.</p><p>After that, a new page comes every Wednesday and Sunday morning.</p>${old}`);
+    return head(`${day(w.from) === day(w.at) ? day(w.at) : `${day(w.from)} to ${day(w.at)}`}, ${w.stories} ${w.stories === 1 ? 'story' : 'stories'}`, w === all[0] ? 'Last week' : 'An earlier week', w.mistakes.length ? `<p>${w.mistakes.length === 1 ? 'One mistake' : w.mistakes.length + ' mistakes'} came back in what you said:</p><ol class="came">${w.mistakes.map(m => `<li>${esc(m.title)}</li>`).join('')}</ol>` : '<p>No mistake came back. That is a very good week.</p>') + sheet(`${notes()}
+    ${w.good.length ? `<h2>What went well</h2><ul class="good">${w.good.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
+    ${w.mistakes.length ? '<h2>Mistakes that came back</h2>' : ''}${w.mistakes.map(m => `<div class="item"><h3>${esc(m.title)}${m.again ? ' <span class="tag">Again</span>' : ''}</h3>${m.why ? `<p>${esc(m.why)}</p>` : ''}${m.examples.map(x => `<div class="two"><span class="label">You said</span><p class="from">${esc(x.from)}</p><i></i><span class="label">Say</span><p class="better">${esc(x.to)}</p>${speaker(x.to)}</div>`).join('')}</div>`).join('')}
+    ${w.concepts.length ? `<h2>${w.mistakes.length ? 'The ideas behind them' : 'Ideas to keep in mind'}</h2>${w.concepts.map((c, i) => `<details class="topic"${i ? '' : ' open'}><summary>${esc(c.title)}</summary><div><p>${esc(c.idea)}</p>${c.remember ? `<div class="card"><h3>Remember</h3><p>${esc(c.remember)}</p></div>` : ''}${c.sentences.length ? `<h3>Say these aloud</h3>${c.sentences.map(slim).join('')}` : ''}</div></details>`).join('')}` : ''}
+    ${w.words.length ? `<h2>Words you use a lot</h2>${w.words.map(x => `<div class="item"><h3>${esc(x.word)}, ${x.times} times</h3><p>Next time, try: ${x.instead.map(y => `<strong>${esc(y)}</strong>`).join(', ')}.</p></div>`).join('')}` : ''}
+    ${w.practice ? `<h2>Until the next page</h2><div class="card"><p>${esc(w.practice)}</p></div>` : ''}
+    ${w === all[0] && hard.length ? `<h2>Words to say clearly</h2>${hard.map(x => `<div class="item slim"><p><strong>${esc(x.word)}</strong>: ${esc(easyOf(x))}</p>${speaker(x.word)}</div>`).join('')}` : ''}
+    ${all.length > 1 ? `<details><summary>Other weeks <small>${all.length - 1}</small></summary><div>${all.map((x, i) => x === w ? '' : `<button class="soft wide" data-a="week" data-i="${i}">${day(x.at)}</button>`).join('')}</div></details>` : ''}
+    <p class="quiet">A new page comes every Wednesday and Sunday morning, if you told a new story. An AI writes it from your words, so it can be wrong.</p>${old}`);
   },
   words() {
     const hard = me.words.filter(w => !w.learned), done = me.words.filter(w => w.learned), of = t => me.phrases.filter(p => p.type === 'fix' === t), rm = (k, id, name) => `<button class="link" data-a="drop1" data-k="${k}" data-id="${esc(id)}" aria-label="Remove ${esc(name)}">Remove</button>`;
@@ -225,8 +233,8 @@ const SCREENS = {
 };
 function show(v, move = true) {
   hush(); if (move) window.speechSynthesis?.cancel(); view = v; app.innerHTML = SCREENS[v](); note = '';
-  nav.hidden = !['summary', 'today', 'stories', 'words', 'learn', 'progress', 'story'].includes(v);
-  for (const b of nav.children) if (b.dataset.tab === (v === 'story' ? back : v === 'summary' ? 'progress' : v)) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
+  nav.hidden = !['week', 'today', 'stories', 'words', 'learn', 'progress', 'story'].includes(v);
+  for (const b of nav.children) if (b.dataset.tab === (v === 'story' ? back : v === 'week' ? 'progress' : v)) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
   if (move) { scrollTo(0, 0); $('h1').focus({ preventScroll: true }); }
 }
 
@@ -288,7 +296,7 @@ async function lookNow(sid, tid, n) {
   now = await current(); chk[tid] = c; if (!now) return;
   if (x) {
     now.tellings[n].kept = Date.now();
-    if (n === 1) now.tellings[1].say = x; else if (n) { shown.forEach(([, i], k) => { now.tellings[0].fixes[i].r3 = x[k]; }); now.tellings[n].follow = true; } else Object.assign(now.tellings[0], { fixes: x.fixes, phrases: x.phrases, words: x.words });
+    if (n === 1) { now.tellings[1].say = x; now.tellings[1].again = true; } else if (n) { shown.forEach(([, i], k) => { now.tellings[0].fixes[i].r3 = x[k]; }); now.tellings[n].follow = true; } else Object.assign(now.tellings[0], { fixes: x.fixes, phrases: x.phrases, words: x.words });
     await Store.save(now); past = await Store.all(); sync();
   }
   refresh(); if (x && !n) look(now, 2);                              // all three rounds may already be there
@@ -330,7 +338,7 @@ async function reviewNow(sid) {
     for (const [i, t] of s.tellings.entries()) if (go || !there(t)) { const a = await Store.audio(t.id); if (!a) throw Error('failed'); await Checker.send(new Blob([a.buf], { type: a.mime }), { id: t.id, round: i + 1, of: s.lens.length, topic: s.topic, at: t.at, secs: t.secs, mime: a.mime }); t.kept = Date.now(); }
     r = await Checker.review(s.topic, ids, s.kind === 'play' ? { ...aboutScene(s), reply: s.lines[1] || '' } : undefined); c = ''; break;
   } catch (e) { c = e.message === 'code' ? 'code' : 'failed'; if (e.message !== 'status 409') break; }   // 409: the home server no longer has a round, so send them again
-  s = await current(); coached[sid] = c; if (s && !c) { s.review = { ids, ...(r || { short: true, well: [], work: [], next: '' }) }; }
+  s = await current(); coached[sid] = c; if (s && !c) { s.review = { ids, ...(r.review || { short: true, well: [], work: [], next: '' }) }; if (r.say?.length && s.tellings[1]) Object.assign(s.tellings[1], { say: r.say, again: true }); }
   if (s) { await Store.save(s); past = await Store.all(); } if (!c && s) sync(); refresh();
 }
 
@@ -341,7 +349,7 @@ function aloud(text, lang = voice) { const u = new SpeechSynthesisUtterance(text
 const at = b => past.find(s => s.id === b.dataset.s) || story;
 async function keepNote() { const el = $('#note'), t = story?.tellings.at(-1); if (el && t && t.note !== el.value.trim()) { t.note = el.value.trim(); await Store.save(story); } }
 const ACTIONS = {
-  summary() { if (me.summary) Store.set('read', String(me.summary.at)); show('summary'); }, tab(b) { back = b.dataset.k; show(back); },
+  week(b) { weekAt = +b.dataset.i || 0; if (me.week) Store.set('read', String(me.week.at)); show('week'); }, tab(b) { back = b.dataset.k; show(back); },
   topic(b) { openTopic = b.dataset.k; back = 'learn'; show('learn'); document.getElementById('t-' + openTopic)?.scrollIntoView(); },
   voice(b) { voice = b.dataset.k; Store.set('voice', voice); show('progress', false); $(`[data-k=${voice}]`).focus({ preventScroll: true }); },
   help() { openHelp(view); }, idea() { openHelp('idea'); },
@@ -361,7 +369,7 @@ const ACTIONS = {
   finish() { Recorder.stop(); }, cancel() { Recorder.stop(false); }, stuck: help,
   async next() { await keepNote(); onward(); }, review() { review(story); }, async nowork(b) { const x = story.review.work[b.dataset.i]; x.no = true; await Store.save(story); if (x.id) sync({ drop: ['phrases', x.id] }); show(view, false); }, carry: onward, resume(b) { story = at(b); back = 'today'; onward(); }, look() { look(story); }, look3() { look(story, 2); }, look2() { look(story, 1); },
   speak(b) { hush(); aloud(b.dataset.w, b.dataset.l); },
-  clip2(b) { const w = story.tellings[1].say[b.dataset.i]; return play(story, 1, w.start / story.tellings[1].secs, null, w.end); },
+  clip2(b) { const w = story.tellings[1].say[b.dataset.i]; const n = Math.min(w.round || 2, story.tellings.length) - 1; return play(story, n, w.start / story.tellings[n].secs, null, w.end); },
   async noway(b) { const x = story.tellings[0].phrases[b.dataset.i]; x.no = true; await Store.save(story); if (x.id) sync({ drop: ['phrases', x.id] }); if (view === 'ways' && !ways(story.tellings[0]).length) onward(); else show(view, false); },
   async wayson() { story.tellings[0].seen = true; await Store.save(story); onward(); },
   async drop1(b) { const { k, id } = b.dataset, was = me[k]; me[k] = was.filter(x => (x.id || x.word) !== id); show('words', false); try { keep(await Checker.me({ drop: [k, id] })); } catch { me[k] = was; say2('That could not be removed. Check the internet and try again.'); } }, lookall() { unchecked().forEach(s => look(s)); },

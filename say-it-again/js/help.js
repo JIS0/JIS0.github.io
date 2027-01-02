@@ -26,7 +26,7 @@ const HELP = {
     ['Why?', [`You already know the story now, so your mind is free to find words faster and use the corrections.`, `The first round is for finding out what you want to say. It does not need to be good.`][roundNow() ? 0 : 1]],
     ['If you get stuck', 'While you record, tap Help me go on. You get the start of a sentence to finish.']]],
   after: () => isCheck() ? TALK : [`After round ${roundNow()}`, [
-    ['What is happening?', !on() ? 'Your recording is saved on this phone. Corrections are off. You can turn them on under Progress.' : ['', 'The app listens to round 1. It looks for up to two mistakes, and for wording that could sound more natural. This can take up to a minute.', me.say ? 'The app listens to how you say each word. It picks up to three words that were hard to understand. This takes about 20 seconds.' : 'Your recording is saved.', 'The app checks if you fixed your mistakes from round 1.' + (me.review ? ' Then it writes a review of all three rounds.' : '')][roundNow()]],
+    ['What is happening?', !on() ? 'Your recording is saved on this phone. Corrections are off. You can turn them on under Progress.' : ['', 'The app listens to round 1. It looks for up to two mistakes, and for wording that could sound more natural. This can take up to a minute.', me.say ? 'The app listens to how you say each word. It picks up to three words from all your rounds that were hard to understand. If all were clear, it shows the one to polish. This takes about 20 seconds.' : 'Your recording is saved.', 'The app checks if you fixed your mistakes from round 1.' + (me.review ? ' Then it writes a review of all three rounds.' : '')][roundNow()]],
     ['What to do', ['Listen to yourself. Most people do not like their own voice at first. That passes.', 'You can carry on without waiting. Results are saved with the story.', 'If something went wrong with the recording, tap Record again.']],
     ...(on() ? [['Why only a few things?', 'It is easier to fix two things well than ten things badly.']] : [])]],
   fix: () => ['Fixing a mistake', [
@@ -51,13 +51,14 @@ const HELP = {
     ['What is this page?', 'Your own list. After each story, the app adds words that were hard to understand and better ways to say things.'],
     ['What to do', ['Open it for two minutes before you practise.', 'Tap the speaker, then say it aloud three times.', 'Try to use one of them in your next story.']],
     ['How to read a word', 'In a spelling like WEE-kend, say the part in capitals more strongly. The signs next to it are the same sounds in dictionary style. British and American English sometimes differ. Both are right.'],
-    ['Tricky words with o', 'The app has a hidden list of 28 words that are often said as they are spelled. When you use one in a story, it opens here. It does not mean that you said it wrong. The app cannot hear that yet, so listen and compare.'],
+    ['Tricky o sounds', 'The app has a hidden list of 40 words with an o sound, also words without the letter o, such as call and talk. When you use one in a story, it opens here. It does not mean that you said it wrong. If the app heard that, the word is under Words to say clearly.'],
     ['When is a word learned?', 'When it was clear in three stories in a row. It then moves to Learned.']]],
-  summary: () => ['What keeps coming back', [
-    ['What is this page?', 'Each review looks at one story. This page looks at all your stories together and shows what comes back again and again.'],
+  week: () => ['Last week', [
+    ['What is this page?', 'A review after a story looks at that one story. This page looks at everything you said in the last seven days. It shows mistakes that came back, and explains the ideas behind them.'],
     ['When is it new?', 'Every Wednesday and Sunday morning, if you told a story since the last one. You will see a note under Practise.'],
-    ['What to do', ['Read the first pattern only. It came up most often.', 'Do the small practice under Do this every day.', 'In your next story, pay attention to just that one thing.']],
-    ['If you do not agree', 'Remove the sentence under My words. It will not be counted next time.']]],
+    ['What to do', ['Read the first mistake and say the better sentences aloud.', 'Open the idea behind it and read it slowly.', 'In your next stories, pay attention to just that one thing.']],
+    ['What does Again mean?', 'The same mistake was also in the page before. That is normal. Habits take a few weeks to change.'],
+    ['Who writes it?', 'An AI on the internet reads the words of your stories, never your voice. It checks its own page a second time, but it can still be wrong. Trust your feeling and ask someone if you are not sure.']]],
   progress: () => ['Progress', [
     ['What is this page?', 'It shows how often you practised, and lets you compare your speaking over time.'],
     ['The circles', 'One circle for each of the last seven days. A full circle means you practised. Try to practise every day. If you miss a day, just carry on the next day.'],

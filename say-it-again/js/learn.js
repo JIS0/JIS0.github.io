@@ -21,11 +21,11 @@ const LEARN = [
       ['Words that join the parts', ['First of all, After that, In the end', 'The reason is, For example', 'I understand that, but', 'So what I am asking is']],
       ['', 'If you get stuck, say your last idea again in other words. It gives you time to think.']]]]],
   ['How English sounds', [
-    ['o', 'The letter o has many sounds', [
+    ['o', 'The o sounds', [
       ['', 'Malayalam is read the way it is written. English is not. So it is easy to say every o in the same way, often as a long oo.'],
       MOUTHS,
-      ['Four kinds to know', ['Short o: office, coffee, doctor. Do not stretch it.', 'Like the u in cup: onion, money, mother. Your lips stay relaxed.', 'Long o that moves: home, road, phone. Your lips close a little at the end.', 'Not what the spelling says: women sounds like wimmin. Work does not sound like walk.']],
-      ['Find them yourself', 'The app has a hidden list of 28 words like these. Each one opens under My words when you use it in a story.']]],
+      ['Five kinds to know', ['Short o: office, coffee, doctor. Do not stretch it.', 'Like the u in cup: onion, money, mother. Your lips stay relaxed.', 'Long o that moves: home, road, phone. Your lips close a little at the end.', 'Sounds like o, but is spelled with a: called, talk, water, daughter. Say aw and keep your lips still. If they close, called turns into cold.', 'Not what the spelling says: women sounds like wimmin. Work does not sound like walk.']],
+      ['Find them yourself', 'The app has a hidden list of 40 words like these. Each one opens under My words when you use it in a story.']]],
     ['strong', 'One part of a word is strong', [
       ['', 'In many Indian languages, every part of a word gets about the same weight. In English, one part is longer and louder, and the others are quick and weak.'],
       ['', 'Listeners use the strong part to recognise the word. If it is in the wrong place, even a well-said word can be hard to understand.'],

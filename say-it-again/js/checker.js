@@ -14,14 +14,14 @@ const Checker = {
   },
   /* round 1 -> up to two mistakes */
   async check(blob, id) { const j = await this.wait('/check?id=' + id, blob); return { fixes: j.fixes.slice(0, 2), phrases: (j.phrases || []).slice(0, 2), words: j.words || 0 }; },
-  /* round 2 -> up to three words that were hard to understand */
+  /* round 2 -> up to three words that were hard to understand in any round so far, or the least clear one */
   async say(blob, id) { return (await this.wait('/say?id=' + id, blob)).say; },
   /* her saved lists; change = { drop: [list, id] } or { add: [fixes] } */
   me(change) { return this.ask('/me', change ? { method: 'POST', body: JSON.stringify(change), headers: { 'Content-Type': 'text/plain' } } : {}); },
   /* round 3, with the mistakes she was shown -> fixed, still or unused for each */
   async follow(blob, fixes, id) { return (await this.wait('/follow?id=' + id, new Blob([JSON.stringify(fixes.map(({ kind, said, better, mark }) => ({ kind, said, better, mark }))) + '\n', blob], { type: blob.type }))).follow; },
-  /* the whole story, once every round is on the home server -> { well, work, next }, or null if there were too few words */
-  async review(topic, ids, scene) { return (await this.wait('/review', new Blob([JSON.stringify({ topic, ids, scene })], { type: 'text/plain' }))).review; },
+  /* the whole story, once every round is on the home server -> { review: { well, work, next } or null if there were too few words, say: the words to say clearly from all rounds } */
+  async review(topic, ids, scene) { return (await this.wait('/review', new Blob([JSON.stringify({ topic, ids, scene })], { type: 'text/plain' }))); },
   /* her first answer in a role play -> what the other person says next, or null */
   async reply(blob, scene, id) { return (await this.wait('/reply?id=' + id, new Blob([JSON.stringify(scene) + '\n', blob], { type: blob.type }))).reply; },
   /* a round that was not checked, so that the review can use it */
