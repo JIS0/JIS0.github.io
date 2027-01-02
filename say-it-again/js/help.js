@@ -25,7 +25,7 @@ const HELP = {
     ['If it is wrong', 'The app sometimes hears a word wrongly. Tap I didn’t say that, and it is left out.']]],
   ways: () => ['Better ways to say it', [
     ['What is this page?', 'These are not grammar mistakes. People in India will understand them, but in other countries they can sound unusual.'],
-    ['What to do', ['Tap Hear it, then say it aloud.', 'Use it in round 2.', 'If you do not want to change it, tap Not for me.']],
+    ['What to do', ['Tap the speaker, then say it aloud.', 'Use it in round 2.', 'If you do not want to change it, tap Not for me.']],
     ['Where do they go?', 'They are saved in My words, so you can read them again later.']]],
   story: () => isCheck() ? WEEKLY : ['Your story', [
     ['What is this page?', 'Everything about one story: your recordings and what the app found.'],
@@ -38,22 +38,26 @@ const HELP = {
     ['Where are my recordings?', on() ? 'On this phone. A copy goes to your home server to be checked, and is deleted there after a week. If you delete the app from the phone, the recordings on it are gone. Tap Save file to keep one.' : 'Only on this phone. If you delete the app, they are gone. Tap Save file to keep one.']]],
   words: () => ['My words', [
     ['What is this page?', 'Your own list. After each story, the app adds words that were hard to understand and better ways to say things.'],
-    ['What to do', ['Open it for two minutes before you practise.', 'Tap Hear it, then say it aloud three times.', 'Try to use one of them in your next story.']],
-    ['How to read a word', 'In a spelling like WEE-kend, say the part in capitals more strongly. The signs next to it are the same sounds in dictionary style.'],
+    ['What to do', ['Open it for two minutes before you practise.', 'Tap the speaker, then say it aloud three times.', 'Try to use one of them in your next story.']],
+    ['How to read a word', 'In a spelling like WEE-kend, say the part in capitals more strongly. The signs next to it are the same sounds in dictionary style. British and American English sometimes differ. Both are right.'],
+    ['Tricky words with o', 'The app has a hidden list of 28 words that are often said as they are spelled. When you use one in a story, it opens here. It does not mean that you said it wrong. The app cannot hear that yet, so listen and compare.'],
     ['When is a word learned?', 'When it was clear in three stories in a row. It then moves to Learned.']]],
+  summary: () => ['What keeps coming back', [
+    ['What is this page?', 'Each review looks at one story. This page looks at all your stories together and shows what comes back again and again.'],
+    ['When is it new?', 'Every Wednesday and Sunday morning, if you told a story since the last one. You will see a note under Practise.'],
+    ['What to do', ['Read the first pattern only. It came up most often.', 'Do the small practice under This week.', 'In your next story, pay attention to just that one thing.']],
+    ['If you do not agree', 'Remove the sentence under My words. It will not be counted next time.']]],
   progress: () => ['Progress', [
     ['What is this page?', 'It shows how often you practised, and lets you compare your speaking over time.'],
     ['The circles', 'One circle for each of the last seven days. A full circle means you practised. Five days a week is plenty.'],
     ['Weekly checks', 'Once a week, talk for 2 minutes about a new topic. Comparing these recordings is the most honest way to hear if you are getting better.'],
+    ['Voice', 'Choose if sentences are read to you in British or American English.'],
     ['Corrections', 'Here you can also turn corrections on or off. With corrections off, nothing leaves this phone.']]],
-  idea: () => ['The idea behind the app', [
-    ['You already know a lot of English', 'The hard part is finding the words quickly while you speak. That gets easier by speaking often, more than by reading rules.'],
-    ['Why the same story three times?', 'In round 1 you work out what to say. In rounds 2 and 3 you already know, so you can say it faster and better. Teachers call this 4/3/2. In one classroom study, people who repeated their talks also became more fluent when they talked about new topics.'],
-    ['Why less time each round?', 'It pushes you to speak without long pauses.'],
-    ['Why corrections in between?', 'If you only repeat, you can repeat the same mistakes too. So you get a few corrections after round 1, and use them straight away in round 2.'],
-    ['Why pronunciation after round 2?', 'By then the story is easy, so you can think about how you sound. The goal is to be easy to understand, not to lose your accent.'],
-    ['What helps most', ['Short practice on most days, not one long session a week.', 'Speaking aloud, even when it feels strange.', 'Using new words in your next real conversation.']],
-    ['How long does it take?', 'It is different for everyone. Compare your weekly checks after a month, not after a day.'],
+  learn: () => ['Things to keep in mind', [
+    ['What is this page?', 'Short lessons on how you get better and how English sounds. They come from studies, many of them about speakers from Kerala and South India.'],
+    ['What to do', ['Read one lesson. It takes a minute.', 'Listen for that one thing when you play your next recording.', 'Come back and read it again after a week.']],
+    ['Do I have to learn all this?', 'No. Telling stories is the real practice. These lessons only help you notice things.']]],
+  idea: () => ['The idea behind the app', [...LEARN[0][1].map(([, t, p]) => [t, p.map(x => Array.isArray(x[1]) ? x[1].join(' ') : x[1]).join(' ')]),
     ['Can the app be wrong?', 'Yes. It can mishear you, miss a mistake or suggest something you do not need. You can remove anything you do not agree with.']]]
 };
 const helpBox = document.getElementById('help');
