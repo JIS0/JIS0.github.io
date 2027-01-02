@@ -11,7 +11,7 @@ const PAUSE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h5v16H5z
 const onIphone = 'standalone' in navigator && navigator.maxTouchPoints > 1;   // only Apple's browsers have navigator.standalone
 const installed = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
 
-let view = 'today', back = 'today', story = null, past = [], note = '', asking = false, own = false, busy = false, fixAt = 0, answer = false, looking = '', lookFor = '', heard = 0, fresh = false, codeBox = false;
+let view = 'today', back = 'today', story = null, past = [], note = '', asking = false, own = false, busy = false, fixAt = 0, answer = false, fresh = false, codeBox = false;
 let topic = Store.get('topic') || '', len = LENGTHS[Store.get('len')] ? Store.get('len') : 'usual', starter = { text: '', last: '', at: 0 }, out = false;
 
 const complete = s => s.tellings.length >= s.lens.length, stories = () => past.filter(s => s.kind !== 'check'), checks = () => past.filter(s => s.kind === 'check' && complete(s));
@@ -23,6 +23,10 @@ const begin = (kind, topic, lens) => { story = { id: 's' + Date.now(), kind, cre
 
 /* after telling 1 come the fixes, if there are any left to do */
 const toFix = () => story.tellings.length === 1 && story.tellings[0].fixes ? story.tellings[0].fixes.findIndex(f => !f.done) : -1;
+/* Feedback belongs to round 1: tellings[0].fixes is missing until it has been checked. chk holds what is happening now: busy, failed, offline or code. */
+const chk = {}, unchecked = () => Checker.on() ? stories().filter(s => { const t = s.tellings[0]; return t && !t.fixes && !t.quiet && chk[t.id] !== 'busy'; }) : [];
+const found = t => (t.fixes || []).filter(f => f.done !== 'no'), things = (n, w) => `${n === 1 ? 'one' : 'two'} ${w}${n === 1 ? '' : 's'}`;
+const status = s => { const t = s.tellings[0]; if (s.kind === 'check' || !t) return ''; const n = found(t).length; return chk[t.id] === 'busy' ? 'looking for mistakes…' : t.fixes ? (n ? things(n, 'mistake') + ' found' : 'no clear mistakes found') : Checker.on() && !t.quiet ? 'not checked yet' : ''; };
 const leftToFix = s => s.tellings.length === 1 ? (s.tellings[0].fixes || []).filter(f => !f.done).length : 0;
 const onward = () => { if (complete(story)) return show('story'); fixAt = toFix(); answer = false; show(fixAt < 0 ? 'ready' : 'fix'); };
 const marked = f => `${esc(f.said.slice(0, f.mark[0]))}<mark>${esc(f.said.slice(...f.mark))}</mark>${esc(f.said.slice(f.mark[1]))}`;
@@ -35,7 +39,7 @@ const checkCard = () => { const first = !checks().length; return `<div class="ca
 const bars = (levels, N = 48) => { const o = []; for (let i = 0; i < N; i++) { const a = Math.floor(i * levels.length / N), part = levels.slice(a, Math.max(a + 1, Math.floor((i + 1) * levels.length / N))); o.push(part.reduce((x, y) => x + y, 0) / (part.length || 1)); } const top = Math.max(.01, ...o); return o.map(v => Math.max(6, Math.round(100 * v / top))); };
 const player = (s, i, name) => { const t = s.tellings[i]; return `<div class="tell" data-key="${esc(t.id)}" data-name="${esc(name)}"><button class="play" data-a="play" data-s="${esc(s.id)}" data-i="${i}" aria-label="Play ${esc(name)}">${PLAY}</button><div class="top"><span>${esc(name)}, ${clock(Math.round(t.secs))}</span><button class="link" data-a="save" data-s="${esc(s.id)}" data-i="${i}" aria-label="Save ${esc(name)} as a file">Save file</button></div><button class="wave" data-a="seek" data-s="${esc(s.id)}" data-i="${i}" tabindex="-1" aria-hidden="true">${bars(t.levels).map(h => `<i style="height:${h}%"></i>`).join('')}</button></div>`; };
 const notes = () => (Store.kept ? '' : '<p class="note">This browser will not keep recordings after you close the page. Save each file first.</p>') + (note ? `<p class="note">${esc(note)}</p>` : '');
-const listed = s => `<button class="past" data-a="open" data-s="${esc(s.id)}">${esc(s.topic)}<small>${date(s.created)}${complete(s) ? '' : `, ${s.tellings.length} of ${s.lens.length} rounds`}${s.score ? `, you gave it ${s.score} out of 10` : ''}</small></button>`;
+const listed = s => `<button class="past" data-a="open" data-s="${esc(s.id)}">${esc(s.topic)}<small>${date(s.created)}${complete(s) ? '' : `, ${s.tellings.length} of ${s.lens.length} rounds`}${s.score ? `, you gave it ${s.score} out of 10` : ''}${status(s) ? `<br>${status(s)[0].toUpperCase() + status(s).slice(1)}` : ''}</small></button>`;
 const scoreBox = s => `<fieldset><legend>Could you say what you wanted to say?</legend><p class="quiet">1 is not at all, 10 is completely.</p><div class="score">${Array.from({ length: 10 }, (_, i) => `<button data-a="score" data-k="${i + 1}" aria-pressed="${s.score === i + 1}">${i + 1}</button>`).join('')}</div></fieldset>`;
 
 const NAMES = { past: 'Talking about the past', after_did: 'The verb after did', agreement: 'He, she and it verbs', since_for: 'Since and for', state: 'I know, not I am knowing', verb_form: 'Verb forms', compare: 'Comparing', plural: 'More than one', possessive: 'Belonging, with ’s', article: 'A, an and the', extra_prep: 'Extra small words', missing_prep: 'Missing small words', prep: 'Small words: in, on, at', pronoun: 'He, she, it and they', order: 'Word order', missing: 'Missing words' };
@@ -46,18 +50,25 @@ function habits() {
 }
 const codeCard = () => Checker.on() ? '<h2>Corrections are on</h2><p>After round 1, you get up to two mistakes to fix.</p><div class="row"><button class="link" data-a="codeoff">Turn corrections off</button></div>'
   : `<h2>Corrections</h2><p>Get up to two mistakes to fix after round 1. You need a connection code.</p>${codeBox ? '<div class="card"><label for="code">Connection code</label><input id="code" autocomplete="off" autocapitalize="off" spellcheck="false"><div class="row"><button class="dark" data-a="codeon">Connect</button></div></div>' : '<div class="row"><button data-a="codebox">Enter the code</button></div>'}`;
-const nextLabel = () => { const n = story.tellings.length, left = toFix(); return complete(story) ? 'Next: hear the change' : n === 1 && looking === 'busy' && lookFor === story.tellings[0].id ? 'Carry on without waiting' : left >= 0 ? (leftToFix(story) > 1 ? 'Next: fix two things' : 'Next: fix one thing') : `Next: round ${n + 1}`; };
+const nextLabel = () => { const n = story.tellings.length, left = toFix(); return complete(story) ? 'Next: hear the change' : n === 1 && chk[story.tellings[0].id] === 'busy' ? 'Carry on without waiting' : left >= 0 ? (leftToFix(story) > 1 ? 'Next: fix two things' : 'Next: fix one thing') : `Next: round ${n + 1}`; };
+const card = (h, p, b = '') => `<div class="note"><h2 style="margin-top:0">${h}</h2><p>${p}</p>${b}</div>`;
+const checkState = t => {   // everything except mistakes that were found
+  const c = chk[t.id];
+  return c === 'busy' ? card('Looking for mistakes…', 'This can take up to a minute. Listen to yourself while you wait.')
+    : t.fixes ? (t.words < 5 ? card('I could not hear enough', 'Next time, hold the phone a little closer.') : card('No clear mistakes found', `${t.words ? `I checked about ${t.words} words. ` : ''}Small mistakes can still slip past me.`))
+    : !Checker.on() ? '<p class="quiet">Corrections are off. You can turn them on under Progress.</p>' : t.quiet ? ''
+    : c === 'code' ? card('Corrections are off', 'The connection code no longer works. Enter a new one under Progress.')
+    : c ? card('I could not check this one', 'You can try again, or carry on without corrections.', '<button data-a="look">Try again</button>')
+    : card('Round 1 is not checked yet', 'Find up to two mistakes in what you already recorded.', '<button class="dark" data-a="look">Find mistakes</button>');
+};
 const lookBox = () => {
-  const n = story.tellings.length, t = story.tellings[0], card = (h, p, b = '') => `<div class="note"><h2 style="margin-top:0">${h}</h2><p>${p}</p>${b}</div>`;
+  const n = story.tellings.length, t = story.tellings[0], left = leftToFix(story);
   if (!n || story.kind === 'check') return '';
-  if (!Checker.on()) return n === 1 && view === 'after' ? '<p class="quiet">Corrections are off. You can turn them on under Progress.</p>' : '';
-  if (n > 1) return view === 'after' && !complete(story) ? '<p class="quiet">Mistakes are checked in round 1 only.</p>' : '';
-  if (toFix() >= 0) { const two = leftToFix(story) > 1; return card(two ? 'Two things to fix' : 'One thing to fix', 'Do this before round 2.', view === 'ready' ? `<button class="dark" data-a="carry">${two ? 'Fix them now' : 'Fix it now'}</button>` : ''); }
-  if (lookFor !== t.id) return '';
-  return looking === 'busy' ? card('Looking for mistakes…', 'This can take up to a minute. Listen to yourself while you wait.')
-    : looking === 'none' ? (heard < 5 ? card('I could not hear enough', 'Hold the phone a little closer and record this one again.') : card('No clear mistakes found', `I checked about ${heard} words. Small mistakes can still slip past me.`))
-    : looking === 'code' ? card('Corrections are off', 'The connection code no longer works. Enter a new one under Progress.')
-    : looking === 'failed' ? card('I could not check this one', 'You can try again, or carry on without corrections.', '<button data-a="look">Try again</button>') : '';
+  if (view === 'story') return n === 1 && left ? card(left > 1 ? 'Two things to fix' : 'One thing to fix', 'Do this before round 2.', `<button class="dark" data-a="carry">${left > 1 ? 'Fix them now' : 'Fix it now'}</button>`)
+    : found(t).length ? `<h2>Mistakes in round 1</h2>${t.fixes.map((f, i) => f.done === 'no' ? '' : `<div class="card"><p class="label">You said</p><p class="said">${marked(f)}</p><p class="label">Say it like this</p><p class="better">${esc(f.better)}</p><p>${esc(f.rule)}</p><div class="row left"><button class="link" data-a="clip" data-i="${i}" style="padding-left:0">Hear yourself say it</button><button class="link" data-a="notsaid" data-i="${i}">I didn’t say that</button></div></div>`).join('')}` : checkState(t);
+  if (n > 1) return view === 'after' && !complete(story) && Checker.on() ? `<p class="quiet">${found(t).some(f => !f.done) ? 'Round 1 had something to fix. You will see it at the end.' : 'Mistakes are checked in round 1 only.'}</p>` : '';
+  if (left) return card(left > 1 ? 'Two things to fix' : 'One thing to fix', 'Do this before round 2.', view === 'ready' ? `<button class="dark" data-a="carry">${left > 1 ? 'Fix them now' : 'Fix it now'}</button>` : '');
+  return t.fixes?.length || (view === 'ready' && !Checker.on()) ? '' : checkState(t);
 };
 
 /* ---- screens ---- */
@@ -73,7 +84,7 @@ const SCREENS = {
     <p>Tell this story in English, three times. Each round is shorter.</p>${discs(LENGTHS[len][1], 0)}<button class="go" data-a="begin">Start</button><p class="mid quiet">Recording does not start yet.</p>
     ${howTo(!stories().length)}<details><summary>Change the time</summary><div class="pick" role="group" aria-label="Time for each round">${Object.entries(LENGTHS).map(([k, [name, l]]) => `<button data-a="len" data-k="${k}" aria-pressed="${k === len}">${name}<small>${l.map(clock).join(', ')}</small></button>`).join('')}</div></details>${check}`;
   },
-  stories() { return `<h1 tabindex="-1">My stories</h1>${stories().length ? '<p>Tap a story to hear it again.</p>' : ''}${notes()}${stories().map(listed).join('') || '<p>Nothing here yet. Your recordings are kept here after you tell a story.</p><button class="go" data-a="home">Tell your first story</button>'}<p class="quiet">${Checker.on() ? 'Recordings stay on this device. Round 1 of each story also goes to your home server to find corrections, and is deleted there straight away.' : 'Recordings stay on this device. Nothing is sent anywhere.'}</p>`; },
+  stories() { return `<h1 tabindex="-1">My stories</h1>${stories().length ? '<p>Tap a story to hear it and see its mistakes.</p>' : ''}${unchecked().length ? `<div class="card"><h2>${unchecked().length === 1 ? 'One story is' : unchecked().length + ' stories are'} not checked yet</h2><p>Find mistakes in what you already recorded. Round 1 goes to your home server and is deleted there straight away.</p><button class="dark" data-a="lookall">Find mistakes</button></div>` : ''}${notes()}${stories().map(listed).join('') || '<p>Nothing here yet. Your recordings are kept here after you tell a story.</p><button class="go" data-a="home">Tell your first story</button>'}<p class="quiet">${Checker.on() ? 'Recordings stay on this device. Round 1 of each story also goes to your home server to find corrections, and is deleted there straight away.' : 'Recordings stay on this device. Nothing is sent anywhere.'}</p>`; },
   progress() {
     const c = checks(), t = dayNo(Date.now()), did = new Set(past.flatMap(s => s.tellings.map(x => dayNo(x.at)))), week = Array.from({ length: 7 }, (_, i) => t - 6 + i), n = week.filter(d => did.has(d)).length, f = c.at(-1), l = c[0];
     return `<h1 tabindex="-1">${n === 0 ? 'No practice yet this week' : `${n} ${n === 1 ? 'day' : 'days'} in the last week`}</h1><p>Five days a week is plenty.</p>${notes()}
@@ -105,7 +116,7 @@ const SCREENS = {
   story() {
     const n = story.tellings.length, check = story.kind === 'check', full = complete(story);
     return `<h1 tabindex="-1">${check ? 'Your 2-minute recording' : full ? 'All three rounds are done' : esc(story.topic)}</h1><p>${check || full ? esc(story.topic) + '. ' : ''}${date(story.created)}</p>${notes()}
-    ${n > 1 ? `<p>Listen to both. Can you hear fewer pauses at the end?</p><button class="go" data-a="compare">Play round 1, then round ${n}</button>` : ''}<div class="card">${story.tellings.map((_, i) => player(story, i, check ? 'Recording' : `Round ${i + 1}`)).join('')}</div>
+    ${n > 1 ? `<p>Listen to both. Can you hear fewer pauses at the end?</p><button class="go" data-a="compare">Play round 1, then round ${n}</button>` : ''}<div id="look" role="status">${lookBox()}</div>${check ? '' : '<h2>Recordings</h2>'}<div class="card">${story.tellings.map((_, i) => player(story, i, check ? 'Recording' : `Round ${i + 1}`)).join('')}</div>
     ${check ? '' : '<p class="quiet">Low, flat parts are pauses.</p>'}${full ? scoreBox(story) : `<button class="go" data-a="carry">Carry on with round ${n + 1}</button>`}
     <div class="row"><button class="dark" data-a="leave">Finish</button>${check && back === 'today' ? '<button class="link" data-a="redo">Record it again</button>' : ''}${asking ? '<button data-a="drop">Yes, delete it</button><button data-a="keep">Keep it</button>' : '<button class="link" data-a="ask">Delete</button>'}</div>`;
   },
@@ -167,23 +178,32 @@ function tick(s) {
 }
 async function done(r) {
   if (!r) return show('ready');
-  const t = { id: `${story.id}-${Date.now()}`, secs: r.secs, levels: r.levels, at: Date.now(), note: '', quiet: r.quiet }, audio = { id: t.id, mime: r.mime, buf: r.buf };
+  const t = { id: `${story.id}-${Date.now()}`, secs: r.secs, levels: r.levels, at: Date.now(), note: '', quiet: r.quiet, asked: story.kind !== 'check' && !story.tellings.length && !r.quiet && Checker.on() }, audio = { id: t.id, mime: r.mime, buf: r.buf };
   story.tellings.push(t); let text = r.cut ? 'The recording stopped early, maybe because of a call or another app. What you said before that is saved.' : r.quiet ? 'This recording sounds silent. Play it, and if you hear nothing, record it again.' : '';
   try { await Store.add(story, audio); navigator.storage?.persist?.().catch(() => { }); } catch { Store.mem.audio.set(audio.id, audio); Store.mem.stories.set(story.id, story); text = 'There was no room to keep this recording. Save the file before you close the app.'; }
-  past = await Store.all(); story = past.find(s => s.id === story.id) || story; note = text; back = 'today'; looking = ''; show(story.kind === 'check' ? 'story' : 'after');
-  if (story.kind !== 'check' && story.tellings.length === 1 && !r.quiet && Checker.on()) look();
+  past = await Store.all(); story = past.find(s => s.id === story.id) || story; note = text; back = 'today'; show(story.kind === 'check' ? 'story' : 'after');
+  if (t.asked) look(story);
 }
 
-/* looks for corrections in the background while she listens to her first telling */
-async function look() {
-  const s = story, t = s.tellings[0]; looking = 'busy'; lookFor = t.id; refresh();
-  let r, x; try { const a = await Store.audio(t.id); x = await Checker.check(new Blob([a.buf], { type: a.mime })); r = x.fixes.length ? 'found' : 'none'; } catch (e) { r = e.message === 'code' ? 'code' : 'failed'; }
-  const now = story?.id === s.id ? story : (await Store.all()).find(o => o.id === s.id);   // she may have left, deleted it or recorded it again meanwhile
-  if (now?.tellings[0]?.id !== t.id) return;
-  if (x) { now.tellings[0].fixes = x.fixes; await Store.save(now); past = await Store.all(); }
-  if (lookFor === t.id) { looking = r; heard = x?.words || 0; refresh(); }
+/* Checks round 1 in the background, one story at a time. The result is saved with the story, whatever screen is open. "asked" makes an interrupted check start again by itself. */
+let line = Promise.resolve();
+function look(s) { const t = s?.tellings[0]; if (!t || t.fixes || chk[t.id] === 'busy') return; chk[t.id] = 'busy'; refresh(); line = line.then(() => lookNow(s.id, t.id)).catch(e => { console.error(e); chk[t.id] = 'offline'; refresh(); }); }
+async function lookNow(sid, tid) {
+  const current = async () => { const x = story?.id === sid ? story : (await Store.all()).find(o => o.id === sid); return x?.tellings[0]?.id === tid ? x : null; };   // she may have deleted it or recorded it again
+  let now = await current(), x, c = ''; if (!now) return;
+  if (!now.tellings[0].asked) { now.tellings[0].asked = true; await Store.save(now); }
+  try { const a = await Store.audio(tid); if (!a) throw Error('failed'); x = await Checker.check(new Blob([a.buf], { type: a.mime })); } catch (e) { c = ['code', 'failed'].includes(e.message) ? e.message : 'offline'; }
+  now = await current(); chk[tid] = c; if (!now) return;
+  if (x) { Object.assign(now.tellings[0], { fixes: x.fixes, words: x.words }); await Store.save(now); past = await Store.all(); }
+  refresh();
 }
-function refresh() { if (!story || !['after', 'ready'].includes(view)) return; $('#look').innerHTML = lookBox(); if (view === 'after') $('[data-a=next]').textContent = nextLabel(); }
+function again() { if (Checker.on()) for (const s of stories()) { const t = s.tellings[0]; if (t?.asked && !t.fixes && (!chk[t.id] || chk[t.id] === 'offline')) look(s); } }
+document.addEventListener('visibilitychange', () => { if (!document.hidden) again(); });
+function refresh() {
+  if (view === 'stories' || (view === 'today' && !own && !fresh && unfinished())) return show(view, false);
+  if (!story || !['after', 'ready', 'story'].includes(view)) return;
+  $('#look').innerHTML = lookBox(); if (view === 'after') $('[data-a=next]').textContent = nextLabel();
+}
 
 /* ---- saving a file: the share sheet on phones, a download elsewhere ---- */
 async function save(s, i) {
@@ -208,13 +228,13 @@ const ACTIONS = {
     try { await Recorder.start(story.lens[story.tellings.length], { tick, done }); show('rec'); } catch (e) { note = e.name; show('mic'); } finally { busy = false; }
   },
   finish() { Recorder.stop(); }, cancel() { Recorder.stop(false); }, stuck: help,
-  async next() { await keepNote(); onward(); }, carry: onward, resume(b) { story = at(b); back = 'today'; onward(); }, look,
-  clip() { const f = story.tellings[0].fixes[fixAt]; return play(story, 0, f.start / story.tellings[0].secs, null, f.end); },
+  async next() { await keepNote(); onward(); }, carry: onward, resume(b) { story = at(b); back = 'today'; onward(); }, look() { look(story); }, lookall() { unchecked().forEach(look); },
+  clip(b) { const f = story.tellings[0].fixes[b.dataset.i ?? fixAt]; return play(story, 0, f.start / story.tellings[0].secs, null, f.end); },
   answer() { answer = true; show('fix'); },
   async fixed() { story.tellings[0].fixes[fixAt].done = 'yes'; await Store.save(story); onward(); },
-  async notsaid() { story.tellings[0].fixes[fixAt].done = 'no'; await Store.save(story); onward(); },
+  async notsaid(b) { story.tellings[0].fixes[b.dataset.i ?? fixAt].done = 'no'; await Store.save(story); if (view === 'story') show('story', false); else onward(); },
   codebox() { codeBox = true; show('progress', false); $('#code').focus(); }, codeoff() { Checker.forget(); show('progress', false); },
-  async codeon(b) { const v = $('#code').value; b.disabled = true; b.textContent = 'Connecting…'; const bad = await Checker.connect(v); codeBox = !!bad; if (bad) note = bad; show('progress', !!bad); },
+  async codeon(b) { const v = $('#code').value; b.disabled = true; b.textContent = 'Connecting…'; const bad = await Checker.connect(v); codeBox = !!bad; if (bad) note = bad; else { for (const k in chk) if (chk[k] === 'code') delete chk[k]; again(); } show('progress', !!bad); },
   async redo() { const t = story.tellings.pop(); await Store.drop(story, [t.id], story.tellings.length ? story : null); past = await Store.all(); show('ready'); },
   play(b) { return play(at(b), +b.dataset.i); }, save(b) { return save(at(b), +b.dataset.i); },
   seek(b, e) { const x = b.getBoundingClientRect(); return play(at(b), +b.dataset.i, Math.min(.98, Math.max(0, (e.clientX - x.left) / x.width))); },
@@ -233,5 +253,5 @@ nav.addEventListener('click', e => { const b = e.target.closest('button'); if (b
 (async () => {
   await Store.open(); past = await Store.all().catch(() => []);
   if (!topic || stories().some(s => s.topic === topic && complete(s))) newTopic();
-  show('today', false); if (location.protocol === 'https:') navigator.serviceWorker?.register('sw.js').catch(() => { });
+  show('today', false); again(); if (location.protocol === 'https:') navigator.serviceWorker?.register('sw.js').catch(() => { });
 })();
