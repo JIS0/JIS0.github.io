@@ -13,18 +13,20 @@ const Checker = {
     try { await this.ask('/ready'); return ''; } catch (e) { this.forget(); return e.message === 'code' ? 'That code was not accepted.' : 'The corrections service did not answer. Check the internet and try again.'; }
   },
   /* round 1 -> up to two mistakes */
-  async check(blob) { const j = await this.wait('/check', blob); return { fixes: j.fixes.slice(0, 2), phrases: (j.phrases || []).slice(0, 2), words: j.words || 0 }; },
+  async check(blob, id) { const j = await this.wait('/check?id=' + id, blob); return { fixes: j.fixes.slice(0, 2), phrases: (j.phrases || []).slice(0, 2), words: j.words || 0 }; },
   /* round 2 -> up to three words that were hard to understand */
-  async say(blob) { return (await this.wait('/say', blob)).say; },
+  async say(blob, id) { return (await this.wait('/say?id=' + id, blob)).say; },
   /* her saved lists; change = { drop: [list, id] } or { add: [fixes] } */
   me(change) { return this.ask('/me', change ? { method: 'POST', body: JSON.stringify(change), headers: { 'Content-Type': 'text/plain' } } : {}); },
   /* round 3, with the mistakes she was shown -> fixed, still or unused for each */
-  async follow(blob, fixes) { return (await this.wait('/follow', new Blob([JSON.stringify(fixes.map(({ kind, said, better, mark }) => ({ kind, said, better, mark }))) + '\n', blob], { type: blob.type }))).follow; },
-  /* a recording she chose to send for a review */
+  async follow(blob, fixes, id) { return (await this.wait('/follow?id=' + id, new Blob([JSON.stringify(fixes.map(({ kind, said, better, mark }) => ({ kind, said, better, mark }))) + '\n', blob], { type: blob.type }))).follow; },
+  /* the whole story, once every round is on the home server -> { well, work, next }, or null if there were too few words */
+  async review(topic, ids) { return (await this.wait('/review', new Blob([JSON.stringify({ topic, ids })], { type: 'text/plain' }))).review; },
+  /* a round that was not checked, so that the review can use it */
   send(blob, about) { return this.ask('/send', { method: 'POST', body: new Blob([JSON.stringify(about) + '\n', blob], { type: blob.type }), headers: { 'Content-Type': blob.type } }); },
   async wait(path, body) {
     const { id } = await this.ask(path, { method: 'POST', body, headers: { 'Content-Type': body.type } }); let misses = 0;
-    for (const end = Date.now() + 240000; Date.now() < end;) {
+    for (const end = Date.now() + 300000; Date.now() < end;) {
       await new Promise(r => setTimeout(r, 1500)); let j;
       try { j = await this.ask('/check/' + id); misses = 0; } catch (e) { if (e.message === 'code' || e.message === 'status 404' || ++misses > 5) throw e; continue; }   // a locked phone drops a request or two
       if (j.state === 'failed') throw Error('failed'); if (j.state === 'done') return j;

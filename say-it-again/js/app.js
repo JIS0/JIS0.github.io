@@ -28,7 +28,7 @@ const toFix = () => story.tellings.length === 1 && story.tellings[0].fixes ? sto
 const chk = {}, unchecked = () => Checker.on() ? stories().filter(s => { const t = s.tellings[0]; return t && !t.fixes && !t.quiet && chk[t.id] !== 'busy'; }) : [];
 const found = t => (t.fixes || []).filter(f => f.done !== 'no'), things = (n, w) => `${n === 1 ? 'one' : 'two'} ${w}${n === 1 ? '' : 's'}`;
 /* Her lists live on the home server. This device keeps a copy, so they also open without internet. */
-let me = { phrases: [], words: [], say: false }; try { me = { ...me, ...JSON.parse(Store.get('me') || '{}') }; } catch { }
+let me = { phrases: [], words: [], say: false, review: false }; try { me = { ...me, ...JSON.parse(Store.get('me') || '{}') }; } catch { }
 function keep(x) { if (!x?.phrases) return; me = x; Store.set('me', JSON.stringify(x)); if (view === 'words' || view === 'progress' && !codeBox) show(view, false); }
 async function sync(change) { if (!Checker.on()) return; try { keep(await Checker.me(change)); } catch { } }
 async function sendOld() {   // mistakes found before the lists existed
@@ -48,7 +48,7 @@ const marked = f => `${esc(f.said.slice(0, f.mark[0]))}<mark>${esc(f.said.slice(
 /* ---- pieces ---- */
 const discs = (lens, n) => lens.length < 2 ? '' : `<ol class="discs" aria-label="Three rounds">${lens.map((s, i) => `<li class="${i < n ? 'was' : i === n ? 'now' : ''}"><span class="disc" style="--d:calc(min(92px,24vw)*${Math.sqrt(s / lens[0]).toFixed(3)})">${i < n ? 'Done' : clock(s)}</span>Round ${i + 1}</li>`).join('')}</ol>`;
 const doneToday = () => stories().some(s => complete(s) && dayNo(s.tellings.at(-1).at) === dayNo(Date.now()));
-const howTo = open => `<details${open ? ' open' : ''}><summary>How it works</summary><ol class="how"><li>Talk about one topic in English. Your voice is recorded.</li><li>${Checker.on() ? 'See your mistakes and better ways to say things.' : 'Listen to yourself.'}</li><li>Tell the same story two more times, a little faster.</li><li>${Checker.on() ? 'See if you fixed your mistakes. Then hear round 3 next to round 1.' : 'Hear how round 3 sounds next to round 1.'}</li></ol><p>It takes about 10 minutes.</p></details>`;
+const howTo = open => `<details${open ? ' open' : ''}><summary>How it works</summary><ol class="how"><li>Talk about one topic in English. Your voice is recorded.</li><li>${Checker.on() ? 'See your mistakes and better ways to say things.' : 'Listen to yourself.'}</li><li>Tell the same story two more times, a little faster.</li><li>${Checker.on() ? 'See what went well and what to work on. Then hear round 3 next to round 1.' : 'Hear how round 3 sounds next to round 1.'}</li></ol><p>It takes about 10 minutes. <button class="link" data-a="idea" style="padding-left:0">Why three times?</button></p></details>`;
 const checkCard = () => { const first = !checks().length; return `<div class="card"><h2>${first ? 'Save a recording to compare with later' : 'Your weekly check is ready'}</h2><p>${first ? 'Talk for 2 minutes about a new topic. In a few weeks, play it again and hear how you have changed.' : 'Talk for 2 minutes about a new topic, then compare it with your first recording.'} There are no corrections for this one.</p><button class="dark" data-a="check">Record 2 minutes</button></div>`; };
 const bars = (levels, N = 48) => { const o = []; for (let i = 0; i < N; i++) { const a = Math.floor(i * levels.length / N), part = levels.slice(a, Math.max(a + 1, Math.floor((i + 1) * levels.length / N))); o.push(part.reduce((x, y) => x + y, 0) / (part.length || 1)); } const top = Math.max(.01, ...o); return o.map(v => Math.max(6, Math.round(100 * v / top))); };
 const player = (s, i, name) => { const t = s.tellings[i]; return `<div class="tell" data-key="${esc(t.id)}" data-name="${esc(name)}"><button class="play" data-a="play" data-s="${esc(s.id)}" data-i="${i}" aria-label="Play ${esc(name)}">${PLAY}</button><div class="top"><span>${esc(name)}, ${clock(Math.round(t.secs))}</span><button class="link" data-a="save" data-s="${esc(s.id)}" data-i="${i}" aria-label="Save ${esc(name)} as a file">Save file</button></div><button class="wave" data-a="seek" data-s="${esc(s.id)}" data-i="${i}" tabindex="-1" aria-hidden="true">${bars(t.levels).map(h => `<i style="height:${h}%"></i>`).join('')}</button></div>`; };
@@ -62,7 +62,7 @@ function habits() {
   const top = [...n.values()].filter(x => x.c > 1).sort((a, b) => b.c - a.c).slice(0, 3);
   return top.length ? `<h2>Worth watching</h2><p>These came up more than once in your last 20 stories.</p><div class="card"><ul>${top.map(x => `<li><strong>${esc(NAMES[x.f.kind] || 'Grammar')}</strong>, ${x.c} times. ${esc(x.f.rule)}</li>`).join('')}</ul></div>` : '';
 }
-const codeCard = () => Checker.on() ? `<h2>Corrections are on</h2><p>After round 1, you get up to two mistakes to fix and better ways to say things. ${me.say ? 'After round 2, you get up to three words to say clearly. ' : ''}After round 3, you see if you fixed them.</p><div class="row"><button class="link" data-a="codeoff">Turn corrections off</button></div>`
+const codeCard = () => Checker.on() ? `<h2>Corrections are on</h2><p>After round 1, you get up to two mistakes to fix and better ways to say things. ${me.say ? 'After round 2, you get up to three words to say clearly. ' : ''}After round 3, you see if you fixed them${me.review ? ' and get a review of the whole story' : ''}.</p><div class="row"><button class="link" data-a="codeoff">Turn corrections off</button></div>`
   : `<h2>Corrections</h2><p>Get up to two mistakes to fix after round 1. You need a connection code.</p>${codeBox ? '<div class="card"><label for="code">Connection code</label><input id="code" autocomplete="off" autocapitalize="off" spellcheck="false"><div class="row"><button class="dark" data-a="codeon">Connect</button></div></div>' : '<div class="row"><button data-a="codebox">Enter the code</button></div>'}`;
 const nextLabel = () => { const n = story.tellings.length, left = toFix(); return complete(story) ? 'Next: hear the change' : n === 1 && chk[story.tellings[0].id] === 'busy' ? 'Carry on without waiting' : left >= 0 ? (leftToFix(story) > 1 ? 'Next: fix two things' : 'Next: fix one thing') : n === 1 && ways(story.tellings[0]).length && !story.tellings[0].seen ? 'Next: better ways to say it' : `Next: round ${n + 1}`; };
 const card = (h, p, b = '') => `<div class="note"><h2 style="margin-top:0">${h}</h2><p>${p}</p>${b}</div>`;
@@ -76,7 +76,7 @@ const checkState = t => {   // everything except mistakes that were found
     : card('Round 1 is not checked yet', 'Find up to two mistakes, and see if you fixed them in round 3.', '<button class="dark" data-a="look">Find mistakes</button>');
 };
 const r3State = s => { const c = chk[s.tellings[2]?.id]; return !followable(s) ? '' : c === 'busy' ? card('Checking round 3…', 'Did you fix your mistakes? This takes a few seconds.') : c === 'code' ? card('Corrections are off', 'The connection code no longer works. Enter a new one under Progress.')
-  : card(c ? 'I could not check round 3' : 'Did you fix them in round 3?', c ? 'You can try again, or carry on.' : 'Round 3 goes to your home server and is deleted there straight away.', `<button class="dark" data-a="look3">${c ? 'Try again' : 'Check round 3'}</button>`); };
+  : card(c ? 'I could not check round 3' : 'Did you fix them in round 3?', c ? 'You can try again, or carry on.' : 'Round 3 goes to your home server and is deleted there after a week.', `<button class="dark" data-a="look3">${c ? 'Try again' : 'Check round 3'}</button>`); };
 const r3Line = (f, i) => !f.r3 ? '' : f.r3.state === 'unused' ? '<p><strong>Not heard in round 3.</strong> I could not find this sentence there.</p>' : `<p><strong>${f.r3.state === 'fixed' ? 'You fixed it.' : 'Still to practise.'}</strong> In round 3 you said: “${esc(f.r3.said)}”</p><button class="link" data-a="clip3" data-i="${i}" style="padding-left:0">Hear it in round 3</button>`;
 const hear = (w, label = 'Hear it') => `<button class="link" data-a="speak" data-w="${esc(w)}" style="padding-left:0">${label}</button>`;
 const wordCard = (w, more = '') => `<div class="card"><p class="better" style="margin:0">${esc(w.word)}</p><p style="margin:0"><strong>${esc(w.easy)}</strong> <span class="quiet">${esc(w.ipa)}</span></p>${w.sound ? `<p>Listen for <strong>${esc(w.sound)}</strong>.${w.heard ? ` It sounded like ${esc(w.heard)}.` : ''} ${esc(w.tip || '')}</p>` : ''}<div class="row left">${hear(w.word)}${more}</div></div>`;
@@ -91,8 +91,8 @@ const sayBox = s => {
 const lookBox = () => {
   const n = story.tellings.length, t = story.tellings[0], left = leftToFix(story);
   if (!n || story.kind === 'check') return '';
-  if (view === 'story') return (n === 1 && left ? card(left > 1 ? 'Two things to fix' : 'One thing to fix', 'Do this before round 2.', `<button class="dark" data-a="carry">${left > 1 ? 'Fix them now' : 'Fix it now'}</button>`)
-    : found(t).length ? `<h2>Mistakes in round 1</h2><p>The underlined part needs to change.</p>${r3State(story)}${t.fixes.map((f, i) => f.done === 'no' ? '' : `<div class="card"><p class="label">You said</p><p class="said">${marked(f)}</p><p class="label">Say it like this</p><p class="better">${esc(f.better)}</p><p>${esc(f.rule)}</p>${r3Line(f, i)}<div class="row left"><button class="link" data-a="clip" data-i="${i}" style="padding-left:0">Hear it in round 1</button><button class="link" data-a="notsaid" data-i="${i}">I didn’t say that</button></div></div>`).join('')}` : checkState(t)) + (ways(t).length ? `<h2>Better ways to say it</h2>${wayList(t)}` : '') + sayBox(story);
+  if (view === 'story') { const more = (n === 1 && left ? card(left > 1 ? 'Two things to fix' : 'One thing to fix', 'Do this before round 2.', `<button class="dark" data-a="carry">${left > 1 ? 'Fix them now' : 'Fix it now'}</button>`)
+    : found(t).length ? `<h2>Mistakes in round 1</h2><p>The underlined part needs to change.</p>${r3State(story)}${t.fixes.map((f, i) => f.done === 'no' ? '' : `<div class="card"><p class="label">You said</p><p class="said">${marked(f)}</p><p class="label">Say it like this</p><p class="better">${esc(f.better)}</p><p>${esc(f.rule)}</p>${r3Line(f, i)}<div class="row left"><button class="link" data-a="clip" data-i="${i}" style="padding-left:0">Hear it in round 1</button><button class="link" data-a="notsaid" data-i="${i}">I didn’t say that</button></div></div>`).join('')}` : checkState(t)) + (ways(t).length ? `<h2>Better ways to say it</h2>${wayList(t)}` : ''); return (reviewOf(story) && more && !(n === 1 && left) ? `<details><summary>Checks from round 1</summary><div>${more}</div></details>` : more) + sayBox(story); }
   if (n > 1) {
     if (view !== 'after' || !Checker.on()) return '';
     if (n === 2) { const b = sayBox(story); if (b) return b; }
@@ -115,9 +115,9 @@ const SCREENS = {
     <div class="row left"><button data-a="shuffle">Another topic</button><button data-a="own" aria-expanded="${own}">My own topic</button></div>
     ${own ? '<div class="card"><label for="mine">What do you want to talk about?</label><input id="mine" maxlength="80" autocomplete="off" enterkeyhint="done"><div class="row"><button class="dark" data-a="useown">Use this topic</button></div></div>' : ''}
     <p>Tell this story in English, three times. Each round is shorter.</p>${discs(LENGTHS[len][1], 0)}<button class="go" data-a="begin">Start</button><p class="mid quiet">Recording does not start yet.</p>
-    ${howTo(!stories().length)}<details><summary>Change the time</summary><div class="pick" role="group" aria-label="Time for each round">${Object.entries(LENGTHS).map(([k, [name, l]]) => `<button data-a="len" data-k="${k}" aria-pressed="${k === len}">${name}<small>${l.map(clock).join(', ')}</small></button>`).join('')}</div></details>${check}`;
+    ${stories().length ? '' : howTo(true)}<details><summary>Change the time</summary><div class="pick" role="group" aria-label="Time for each round">${Object.entries(LENGTHS).map(([k, [name, l]]) => `<button data-a="len" data-k="${k}" aria-pressed="${k === len}">${name}<small>${l.map(clock).join(', ')}</small></button>`).join('')}</div></details>${check}`;
   },
-  stories() { return `<h1 tabindex="-1">My stories</h1>${stories().length ? '<p>Tap a story to hear it and see its mistakes.</p>' : ''}${unchecked().length ? `<div class="card"><h2>${unchecked().length === 1 ? 'One story is' : unchecked().length + ' stories are'} not checked yet</h2><p>Find mistakes in what you already recorded. They go to your home server and are deleted there straight away.</p><button class="dark" data-a="lookall">Find mistakes</button></div>` : ''}${notes()}${stories().map(listed).join('') || '<p>Nothing here yet. Your recordings are kept here after you tell a story.</p><button class="go" data-a="home">Tell your first story</button>'}<p class="quiet">${Checker.on() ? 'Recordings stay on this device. Each round also goes to your home server to be checked, and is deleted there straight away. If you send a story for a review, it is kept there for 14 days. Words and sentences to practise are kept there as text.' : 'Recordings stay on this device. Nothing is sent anywhere.'}</p>`; },
+  stories() { return `<h1 tabindex="-1">My stories</h1>${stories().length ? '<p>Tap a story to hear it and see what to work on.</p>' : ''}${unchecked().length ? `<div class="card"><h2>${unchecked().length === 1 ? 'One story is' : unchecked().length + ' stories are'} not checked yet</h2><p>Find mistakes in what you already recorded. They go to your home server and are deleted there after a week.</p><button class="dark" data-a="lookall">Find mistakes</button></div>` : ''}${notes()}${stories().map(listed).join('') || '<p>Nothing here yet. Your recordings are kept here after you tell a story.</p><button class="go" data-a="home">Tell your first story</button>'}<p class="quiet">${Checker.on() ? `Recordings stay on this device. Each round also goes to your home server to be checked. It is kept there for a week, so that someone can go through it with you, and then deleted.${me.review ? ' For your review, the words of your story go to an AI service on the internet, but never your voice. That service is listed as keeping nothing.' : ''} Words and sentences to practise are kept there as text.` : 'Recordings stay on this device. Nothing is sent anywhere.'}</p>`; },
   progress() {
     const c = checks(), t = dayNo(Date.now()), did = new Set(past.flatMap(s => s.tellings.map(x => dayNo(x.at)))), week = Array.from({ length: 7 }, (_, i) => t - 6 + i), n = week.filter(d => did.has(d)).length, f = c.at(-1), l = c[0];
     return `<h1 tabindex="-1">${n === 0 ? 'No practice yet this week' : `${n} ${n === 1 ? 'day' : 'days'} in the last week`}</h1><p>Five days a week is plenty.</p>${notes()}
@@ -130,7 +130,7 @@ const SCREENS = {
     const n = story.tellings.length, check = story.kind === 'check', time = mins(story.lens[n]), fix = n ? [...(story.tellings[0].fixes || []).filter(f => f.done === 'yes').map(f => f.better), story.tellings[n - 1].note].filter(Boolean) : [], use = n ? ways(story.tellings[0]).map(x => x.to) : [], clear = n === 2 ? story.tellings[1].say || [] : [];
     return `<p class="label">${esc(story.topic)}</p><h1 tabindex="-1">${check ? 'Talk for 2 minutes' : ['Round 1: tell the story', 'Round 2: tell it again', 'Round 3: one last time'][n]}</h1>${notes()}<div id="look" role="status">${lookBox()}</div>
     <p>${n === 0 ? `Think about these questions first. Then tap the button and talk for up to ${time}.` : `Tell the same story in ${time}. Skip small details, but get to the end.`}</p>
-    ${n === 0 ? `<div class="card"><ul>${questions(story).map(q => `<li>${esc(q)}</li>`).join('')}</ul></div>` : fix.length ? `<div class="card"><p><strong>Say it this way in this round</strong></p><ul>${fix.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>` : ''}${use.length ? `<div class="card"><p><strong>Try to use</strong></p><ul>${use.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>` : ''}${clear.length ? `<div class="card"><p><strong>Say these words clearly</strong></p><ul>${clear.map(w => `<li>${esc(w.word)}: ${esc(w.easy)}</li>`).join('')}</ul></div>` : ''}${n ? discs(story.lens, n) : ''}
+    ${n === 0 && !check && goal() ? `<div class="card"><p><strong>Your goal from last time</strong></p><p>${esc(goal())}</p></div>` : ''}${n === 0 ? `<div class="card"><ul>${questions(story).map(q => `<li>${esc(q)}</li>`).join('')}</ul></div>` : fix.length ? `<div class="card"><p><strong>Say it this way in this round</strong></p><ul>${fix.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>` : ''}${use.length ? `<div class="card"><p><strong>Try to use</strong></p><ul>${use.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>` : ''}${clear.length ? `<div class="card"><p><strong>Say these words clearly</strong></p><ul>${clear.map(w => `<li>${esc(w.word)}: ${esc(w.easy)}</li>`).join('')}</ul></div>` : ''}${n ? discs(story.lens, n) : ''}
     <button class="go" data-a="record">Start talking</button><p class="mid quiet">Recording starts when you tap. Mistakes are fine.</p><div class="row"><button class="link" data-a="leave">Stop for now</button></div>`;
   },
   rec() {
@@ -141,7 +141,7 @@ const SCREENS = {
   },
   after() {
     const n = story.tellings.length, t = story.tellings[n - 1];
-    return `<h1 tabindex="-1">Round ${n} is done</h1>${notes()}<div id="look" role="status">${lookBox()}</div><h2>Listen to yourself</h2><div class="card">${player(story, n - 1, 'Round ' + n)}</div>
+    return `<h1 tabindex="-1">Round ${n} is done</h1>${notes()}<div id="look" role="status">${lookBox()}</div>${complete(story) && reviewable(story) && coached[story.id] === 'busy' ? '<p class="quiet" id="soon">I am writing your review. You will see it on the next screen.</p>' : ''}<h2>Listen to yourself</h2><div class="card">${player(story, n - 1, 'Round ' + n)}</div>
     <button class="go" data-a="next">${nextLabel()}</button>
     ${n < story.lens.length ? `<details${t.note ? ' open' : ''}><summary>Write a note for the next round</summary><label for="note">What do you want to say better?</label><textarea id="note" rows="2" maxlength="300" placeholder="For example: I went, not I go">${esc(t.note || '')}</textarea></details>` : ''}
     <div class="row"><button class="link" data-a="redo">Record again</button><button class="link" data-a="leave">Stop for now</button></div>`;
@@ -149,8 +149,8 @@ const SCREENS = {
   story() {
     const n = story.tellings.length, check = story.kind === 'check', full = complete(story);
     return `<h1 tabindex="-1">${check ? 'Your 2-minute recording' : full ? 'All three rounds are done' : esc(story.topic)}</h1><p>${check || full ? esc(story.topic) + '. ' : ''}${date(story.created)}</p>${notes()}
-    ${n > 1 ? `<p>Listen to both. Can you hear fewer pauses at the end?</p><button class="go" data-a="compare">Play round 1, then round ${n}</button>` : ''}<div id="look" role="status">${lookBox()}</div>${check ? '' : '<h2>Recordings</h2>'}<div class="card">${story.tellings.map((_, i) => player(story, i, check ? 'Recording' : `Round ${i + 1}`)).join('')}</div>
-    ${check ? '' : '<p class="quiet">Low, flat parts are pauses.</p>'}${full ? scoreBox(story) : ''}${sendBox(story)}${full ? '' : `<button class="go" data-a="carry">Carry on with round ${n + 1}</button>`}
+    ${n > 1 ? `<p>Listen to both. Can you hear fewer pauses at the end?</p><button class="go" data-a="compare">Play round 1, then round ${n}</button>` : ''}<div id="review" role="status">${reviewBox(story)}</div><div id="look" role="status">${lookBox()}</div>${check ? '' : '<h2>Recordings</h2>'}<div class="card">${story.tellings.map((_, i) => player(story, i, check ? 'Recording' : `Round ${i + 1}`)).join('')}</div>
+    ${check ? '' : '<p class="quiet">Low, flat parts are pauses.</p>'}${full ? scoreBox(story) : ''}${full ? '' : `<button class="go" data-a="carry">Carry on with round ${n + 1}</button>`}
     <div class="row"><button class="dark" data-a="leave">Finish</button>${check && back === 'today' ? '<button class="link" data-a="redo">Record it again</button>' : ''}${asking ? '<button data-a="drop">Yes, delete it</button><button data-a="keep">Keep it</button>' : '<button class="link" data-a="ask">Delete</button>'}</div>`;
   },
   fix() {
@@ -179,7 +179,7 @@ const SCREENS = {
   }
 };
 function show(v, move = true) {
-  hush(); view = v; app.innerHTML = SCREENS[v](); note = '';
+  hush(); view = v; app.innerHTML = (v === 'rec' || v === 'mic' ? '' : '<button class="helpme" data-a="help" aria-label="Help for this page">Help</button>') + SCREENS[v](); note = '';
   nav.hidden = !['today', 'stories', 'words', 'progress', 'story'].includes(v);
   for (const b of nav.children) if (b.dataset.tab === (v === 'story' ? back : v)) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
   if (move) { scrollTo(0, 0); $('h1').focus({ preventScroll: true }); }
@@ -227,7 +227,7 @@ async function done(r) {
   story.tellings.push(t); let text = r.cut ? 'The recording stopped early, maybe because of a call or another app. What you said before that is saved.' : r.quiet ? 'This recording sounds silent. Play it, and if you hear nothing, record it again.' : '';
   try { await Store.add(story, audio); navigator.storage?.persist?.().catch(() => { }); } catch { Store.mem.audio.set(audio.id, audio); Store.mem.stories.set(story.id, story); text = 'There was no room to keep this recording. Save the file before you close the app.'; }
   past = await Store.all(); story = past.find(s => s.id === story.id) || story; note = text; back = 'today'; show(story.kind === 'check' ? 'story' : 'after');
-  if (t.asked) look(story, story.tellings.length - 1);
+  if (t.asked) look(story, story.tellings.length - 1); if (complete(story) && reviewable(story)) { story.wants = true; Store.save(story).catch(() => { }); review(story); if (view === 'after') show('after', false); }
 }
 
 /* Checks round 1 in the background, one story at a time. The result is saved with the story, whatever screen is open. "asked" makes an interrupted check start again by itself. */
@@ -238,20 +238,21 @@ async function lookNow(sid, tid, n) {
   let now = await current(), x, c = ''; if (!now) return;
   if (!now.tellings[n].asked) { now.tellings[n].asked = true; await Store.save(now); }
   const shown = (now.tellings[0].fixes || []).map((f, i) => [f, i]).filter(([f]) => f.done !== 'no');
-  try { const a = await Store.audio(tid); if (!a) throw Error('failed'); const b = new Blob([a.buf], { type: a.mime }); x = n === 2 ? await Checker.follow(b, shown.map(([f]) => f)) : n ? await Checker.say(b) : await Checker.check(b); } catch (e) { c = ['code', 'failed'].includes(e.message) ? e.message : 'offline'; }
+  try { const a = await Store.audio(tid); if (!a) throw Error('failed'); const b = new Blob([a.buf], { type: a.mime }); x = n === 2 ? await Checker.follow(b, shown.map(([f]) => f), tid) : n ? await Checker.say(b, tid) : await Checker.check(b, tid); } catch (e) { c = ['code', 'failed'].includes(e.message) ? e.message : 'offline'; }
   now = await current(); chk[tid] = c; if (!now) return;
   if (x) {
+    now.tellings[n].kept = Date.now();
     if (n === 1) now.tellings[1].say = x; else if (n) { shown.forEach(([, i], k) => { now.tellings[0].fixes[i].r3 = x[k]; }); now.tellings[n].follow = true; } else Object.assign(now.tellings[0], { fixes: x.fixes, phrases: x.phrases, words: x.words });
     await Store.save(now); past = await Store.all(); if (n < 2) sync();
   }
   refresh(); if (x && !n) look(now, 2);                              // all three rounds may already be there
 }
-function again() { if (Checker.on()) for (const s of stories()) for (const n of [0, 1, 2]) { const t = s.tellings[n]; if (t?.asked && todo(s, n) && (!chk[t.id] || chk[t.id] === 'offline')) look(s, n); } }
+function again() { if (Checker.on()) for (const s of stories()) for (const n of [0, 1, 2]) { const t = s.tellings[n]; if (t?.asked && todo(s, n) && (!chk[t.id] || chk[t.id] === 'offline')) look(s, n); if (n === 2 && s.wants && !['code', 'failed'].includes(coached[s.id])) review(s); } }
 document.addEventListener('visibilitychange', () => { if (!document.hidden) again(); });
 function refresh() {
   if (view === 'stories' || (view === 'today' && !own && !fresh && unfinished())) return show(view, false);
   if (!story || !['after', 'ready', 'story'].includes(view)) return;
-  $('#look').innerHTML = lookBox(); if (view === 'after') $('[data-a=next]').textContent = nextLabel();
+  $('#look').innerHTML = lookBox(); if (view === 'story') $('#review').innerHTML = reviewBox(story); if (view === 'after') $('[data-a=next]').textContent = nextLabel();
 }
 
 /* ---- saving a file: the share sheet on phones, a download elsewhere ---- */
@@ -262,22 +263,36 @@ async function save(s, i) {
   const url = URL.createObjectURL(file), link = Object.assign(document.createElement('a'), { href: url, download: name }); link.click(); setTimeout(() => URL.revokeObjectURL(url), 6e4);
 }
 
-/* ---- sending a story for a review, only when she asks for it ---- */
-let sending = '';
-const sendBox = s => !Checker.on() ? '' : `<div class="card" id="send" role="status"><h2 style="margin-top:0">${s.sent === s.tellings.length ? 'This story is sent' : 'Send this story for a review'}</h2><p>${s.sent === s.tellings.length ? 'Your home server deletes it after 14 days.' : sending === 'failed' ? 'It could not be sent. Check the internet and try again.' : 'A person or an AI helper can then go through it and tell you what to work on. Your home server keeps it for 14 days.'}</p>${s.sent === s.tellings.length ? '' : `<button class="dark" data-a="send"${sending === 'busy' ? ' disabled' : ''}>${sending === 'busy' ? 'Sending…' : sending ? 'Try again' : 'Send it'}</button>`}</div>`;
-async function send() {
-  const s = story, draw = () => { const el = $('#send'); if (el && story === s) el.outerHTML = sendBox(s); }; if (sending === 'busy') return; sending = 'busy'; draw();
-  try {
-    for (const [i, t] of s.tellings.entries()) { const a = await Store.audio(t.id); if (!a) continue; await Checker.send(new Blob([a.buf], { type: a.mime }), { id: t.id, round: i + 1, of: s.lens.length, topic: s.topic, at: t.at, secs: t.secs, mime: a.mime, note: t.note, fixes: t.fixes, phrases: t.phrases, say: t.say, follow: t.follow }); }
-    s.sent = s.tellings.length; sending = ''; await Store.save(s);
-  } catch { sending = 'failed'; }
-  draw();
+/* ---- the review of a whole story: what went well, what to work on, one goal. It starts by itself after the last round. ---- */
+const coached = {}, there = t => t.kept > Date.now() - 6 * 864e5;   // the home server still has this round
+const reviewable = s => Checker.on() && me.review && s.kind !== 'check' && s.tellings.length > 0 && s.tellings.every(t => !t.quiet);
+const reviewOf = s => s.review && s.review.ids.join() === s.tellings.map(t => t.id).join() ? s.review : null;   // not after another round or a new recording
+const goal = () => { const s = stories().find(x => x.id !== story?.id && reviewOf(x)?.next); return s ? s.review.next : ''; };
+const reviewBox = s => {
+  const r = reviewOf(s), c = coached[s.id]; if (!r && !reviewable(s)) return '';
+  if (c === 'busy') return card('Writing your review…', 'What went well and what to work on. This takes up to a minute. You can leave this screen.');
+  if (!r) return card(c ? 'I could not write your review' : 'What should you work on?', c === 'code' ? 'The connection code no longer works. Enter a new one under Progress.' : c ? 'Check the internet and try again.' : 'Get a review of the whole story. Your words go to an AI service on the internet, but never your voice.', c === 'code' ? '' : `<button class="dark" data-a="review">${c ? 'Try again' : 'Get my review'}</button>`);
+  if (r.short) return card('No review for this story', 'I could not hear enough words.');
+  const work = r.work.map((w, i) => w.no ? '' : `<div class="card"><p class="label">In round ${w.round} you said</p><p class="said">${esc(w.said)}</p><p class="label">Say</p><p class="better">${esc(w.better)}</p><p>${esc(w.why)}</p><div class="row left">${hear(w.better)}<button class="link" data-a="nowork" data-i="${i}">Not for me</button></div></div>`).join('');
+  return `${r.well.length ? `<h2>What went well</h2><div class="card"><ul>${r.well.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>` : ''}<h2>What to work on</h2>${work || '<p>Nothing this time. Your English sounded natural.</p>'}${r.next ? `<h2>Next time</h2><div class="card"><p>${esc(r.next)}</p></div>` : ''}<p class="quiet">An AI wrote this review, so it can be wrong. ${work ? 'The sentences are saved in My words.' : ''}</p>`;
+};
+function review(s) { if (!s || !reviewable(s) || reviewOf(s) || coached[s.id] === 'busy') return; coached[s.id] = 'busy'; refresh(); line = line.then(() => reviewNow(s.id)).catch(e => { console.error(e); coached[s.id] = 'failed'; refresh(); }); }
+async function reviewNow(sid) {
+  const current = async () => story?.id === sid ? story : (await Store.all()).find(o => o.id === sid); let s = await current(), c = '', r; if (!s?.tellings.length) { coached[sid] = ''; return; }
+  const ids = s.tellings.map(t => t.id);
+  for (let go = 0; go < 2; go++) try {
+    for (const [i, t] of s.tellings.entries()) if (go || !there(t)) { const a = await Store.audio(t.id); if (!a) throw Error('failed'); await Checker.send(new Blob([a.buf], { type: a.mime }), { id: t.id, round: i + 1, of: s.lens.length, topic: s.topic, at: t.at, secs: t.secs, mime: a.mime }); t.kept = Date.now(); }
+    r = await Checker.review(s.topic, ids); c = ''; break;
+  } catch (e) { c = e.message === 'code' ? 'code' : 'failed'; if (e.message !== 'status 409') break; }   // 409: the home server no longer has a round, so send them again
+  s = await current(); coached[sid] = c; if (s && !c) { s.review = { ids, ...(r || { short: true, well: [], work: [], next: '' }) }; }
+  if (s) { await Store.save(s); past = await Store.all(); } if (!c && s) sync(); refresh();
 }
 
 /* ---- buttons ---- */
 const at = b => past.find(s => s.id === b.dataset.s) || story;
 async function keepNote() { const el = $('#note'), t = story?.tellings.at(-1); if (el && t && t.note !== el.value.trim()) { t.note = el.value.trim(); await Store.save(story); } }
 const ACTIONS = {
+  help() { openHelp(view); }, idea() { openHelp('idea'); },
   home() { back = 'today'; show('today'); }, another() { fresh = true; if (stories().some(s => s.topic === topic)) newTopic(); show('today'); },
   begin() { fresh = false; begin('story', topic, LENGTHS[len][1]); },
   check() { const used = new Set(past.filter(s => s.kind === 'check').map(s => s.topic)); begin('check', (CHECKS.find(c => !used.has(c[0])) || rnd(CHECKS))[0], [CHECK_SECONDS]); },
@@ -289,7 +304,7 @@ const ACTIONS = {
     try { await Recorder.start(story.lens[story.tellings.length], { tick, done }); show('rec'); } catch (e) { note = e.name; show('mic'); } finally { busy = false; }
   },
   finish() { Recorder.stop(); }, cancel() { Recorder.stop(false); }, stuck: help,
-  async next() { await keepNote(); onward(); }, send, carry: onward, resume(b) { story = at(b); back = 'today'; onward(); }, look() { look(story); }, look3() { look(story, 2); }, look2() { look(story, 1); },
+  async next() { await keepNote(); onward(); }, review() { review(story); }, async nowork(b) { const x = story.review.work[b.dataset.i]; x.no = true; await Store.save(story); if (x.id) sync({ drop: ['phrases', x.id] }); show(view, false); }, carry: onward, resume(b) { story = at(b); back = 'today'; onward(); }, look() { look(story); }, look3() { look(story, 2); }, look2() { look(story, 1); },
   speak(b) { hush(); const u = new SpeechSynthesisUtterance(b.dataset.w); u.lang = 'en-US'; u.rate = .8; speechSynthesis.cancel(); speechSynthesis.speak(u); },
   clip2(b) { const w = story.tellings[1].say[b.dataset.i]; return play(story, 1, w.start / story.tellings[1].secs, null, w.end); },
   async noway(b) { const x = story.tellings[0].phrases[b.dataset.i]; x.no = true; await Store.save(story); if (x.id) sync({ drop: ['phrases', x.id] }); if (view === 'ways' && !ways(story.tellings[0]).length) onward(); else show(view, false); },
@@ -302,13 +317,13 @@ const ACTIONS = {
   async notsaid(b) { const f = story.tellings[0].fixes[b.dataset.i ?? fixAt]; f.done = 'no'; await Store.save(story); if (f.id) sync({ drop: ['phrases', f.id] }); if (view === 'story') show('story', false); else onward(); },
   codebox() { codeBox = true; show('progress', false); $('#code').focus(); }, codeoff() { Checker.forget(); show('progress', false); },
   async codeon(b) { const v = $('#code').value; b.disabled = true; b.textContent = 'Connecting…'; const bad = await Checker.connect(v); codeBox = !!bad; if (bad) note = bad; else { for (const k in chk) if (chk[k] === 'code') delete chk[k]; sync().then(sendOld); again(); } show('progress', !!bad); },
-  async redo() { const t = story.tellings.pop(); delete story.sent; for (const f of story.tellings[0]?.fixes || []) delete f.r3; await Store.drop(story, [t.id], story.tellings.length ? story : null); past = await Store.all(); show('ready'); },
+  async redo() { const t = story.tellings.pop(); delete story.review; delete story.wants; for (const f of story.tellings[0]?.fixes || []) delete f.r3; await Store.drop(story, [t.id], story.tellings.length ? story : null); past = await Store.all(); show('ready'); },
   play(b) { return play(at(b), +b.dataset.i); }, save(b) { return save(at(b), +b.dataset.i); },
   seek(b, e) { const x = b.getBoundingClientRect(); return play(at(b), +b.dataset.i, Math.min(.98, Math.max(0, (e.clientX - x.left) / x.width))); },
   compare() { return play(story, 0, 0, () => play(story, story.tellings.length - 1, 0)); },
   thennow() { const c = checks(); return play(c.at(-1), 0, 0, () => play(c[0], 0, 0)); },
   async score(b) { story.score = +b.dataset.k; await Store.save(story); past = await Store.all(); for (const x of app.querySelectorAll('[data-a=score]')) x.setAttribute('aria-pressed', x === b); },
-  open(b) { story = at(b); if (sending !== 'busy') sending = ''; back = view; asking = false; show('story'); }, ask() { asking = true; show('story', false); }, keep() { asking = false; show('story', false); },
+  open(b) { story = at(b); back = view; asking = false; show('story'); }, ask() { asking = true; show('story', false); }, keep() { asking = false; show('story', false); },
   async drop() { await Store.drop(story, story.tellings.map(t => t.id)); asking = false; story = null; past = await Store.all(); show(back); },
   async leave() { await keepNote(); past = await Store.all(); asking = false; if (stories().some(s => s.topic === topic && complete(s))) newTopic(); show(back); }
 };
