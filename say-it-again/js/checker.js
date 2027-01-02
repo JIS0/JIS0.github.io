@@ -17,7 +17,7 @@ const Checker = {
     for (const end = Date.now() + 240000; Date.now() < end;) {
       await new Promise(r => setTimeout(r, 1500)); let j;
       try { j = await this.ask('/check/' + id); misses = 0; } catch (e) { if (e.message === 'code' || e.message === 'status 404' || ++misses > 5) throw e; continue; }   // a locked phone drops a request or two
-      if (j.state === 'failed') throw Error('failed'); if (j.state === 'done') return j.fixes.slice(0, 2);
+      if (j.state === 'failed') throw Error('failed'); if (j.state === 'done') return { fixes: j.fixes.slice(0, 2), words: j.words || 0 };
     }
     throw Error('slow');
   }
